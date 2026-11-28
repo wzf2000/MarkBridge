@@ -118,6 +118,13 @@ Settings → MarkBridge → Extensions combines the compatibility catalog with e
 
 `sdk/template` is a self-contained GPL sample provider, with its own package/lock, build script and exact content-addressed resource. Run `npm ci --ignore-scripts`, `npm run build`, `npm test` there. It demonstrates a grant-only bounded sum Worker, cancellation/session matching, monotonic checks before/after validation and before complete. `sdk/conformance/provider.cjs <directory>` checks real resource hashes and executes the real provider handler under deterministic clocks, including successful/late/cancelled results. This complements the core host's backstop; it is not a security proof for arbitrary provider code.
 
+When changing the document tools API or an extension’s browser fixture, run
+`node sdk/conformance/document-tools.cjs /path/to/review /path/to/connectors` from Main.
+The runner exercises the real browser SDK and each optional fixture with the same calls,
+including out-of-order captures, a changed source before Apply, and batch file counts.
+It uses Playwright (`PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` can select an existing installation).
+Each extension can also run its own tests without a checkout of Main.
+
 The core host guards **all** legacy v1 and activity v2 startup/grant/terminal deadlines synchronously as well as with timers. A ready reader with no active run has no five-second thinking limit. Old immutable provider payloads are not modified to add checks.
 
 `sdk/examples/chart-static` is an installable source-directory bridge for the frozen `small-data-chart@0.0.1` research provider. It derives SVG, a complete semantic data table and text from canonical params, without changing the research repository or saving the table. Install both source directories into a development WordPress; enable them and use normal editor JSON/Apply/save. Without the bridge, innerBlocks and read-only params remain available. This sample proves the SDK seam; it does not claim the later formal scientific chart workbench.
