@@ -114,11 +114,12 @@ field_check(
 );
 $before = mbb_document(get_post($id));
 update_post_meta($id, '_llm_document_id', 'externally-owned-synthetic');
-field_request(
+$inactive = field_request(
     'document-tools/capture-fields',
     ['post_id' => $id, 'expected' => mbb_token(get_post($id))],
-    403,
+    409,
 );
+field_check($inactive['code'] === 'export_inactive', 'Externally owned article cannot be captured');
 field_request('save', array_replace($save, ['expected' => mbb_token(get_post($id))]), 403);
 field_check(mbb_document(get_post($id)) === $before, 'External binding is not adopted');
 wp_set_current_user(0);
