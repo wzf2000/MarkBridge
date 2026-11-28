@@ -153,10 +153,59 @@ function mbb_document_tools_verify(mixed $receipt): array
     return $claims;
 }
 /** Decode only the authenticated HTTP JSON body; request parameter precedence is irrelevant. */
-function mbb_document_tools_input($request, bool $preview): array
+function mbb_document_tools_fields($post): array
+{
+    return ['title' => $post->post_title, 'excerpt' => $post->post_excerpt];
+}
+function mbb_document_tools_field_changes($post, $changes)
+{
+    $current = mbb_document_tools_fields($post);
+    if (!is_array($changes) || !$changes || array_diff_key($changes, $current)) {
+        return mbb_error('document_fields', mbb_t('The field has an invalid type.'), 422);
+    }
+    foreach ($changes as $key => $change) {
+        if (
+            !is_array($change) ||
+            count($change) !== 2 ||
+            !is_string($change['expectedSha256'] ?? null) ||
+            !preg_match('/^[a-f0-9]{64}$/D', $change['expectedSha256']) ||
+            !is_string($change['value'] ?? null)
+        ) {
+            return mbb_error('document_fields', mbb_t('The field has an invalid type.'), 422);
+        }
+        if (!hash_equals(hash('sha256', $current[$key]), $change['expectedSha256'])) {
+            return mbb_error(
+                'conflict',
+                mbb_t('The article has newer changes. Reload and merge them.'),
+            );
+        }
+        $value = $change['value'];
+        if (
+            strlen($value) > ($key === 'title' ? 1024 : 16384) ||
+            str_contains($value, "\0") ||
+            !mb_check_encoding($value, 'UTF-8')
+        ) {
+            return mbb_error('document_fields', mbb_t('The field has an invalid type.'), 422);
+        }
+        if ($key === 'title' && (trim($value) === '' || sanitize_text_field($value) !== $value)) {
+            return mbb_error(
+                'title',
+                mbb_t(
+                    'Enter a title without HTML, or explicitly select the header title proposal.',
+                ),
+                422,
+            );
+        }
+        if ($key === 'excerpt' && wp_kses_post($value) !== $value) {
+            return mbb_error('excerpt', mbb_t('The excerpt contains disallowed HTML.'), 422);
+        }
+    }
+    return $changes;
+}
+function mbb_document_tools_input($request, bool $preview, bool $fields = false): array
 {
     $body = $request->get_body();
-    $limit = $preview ? (262144 + 8192) * 6 + 4096 : 4096;
+    $limit = $preview ? (262144 + 8192 + ($fields ? 17408 : 0)) * 6 + 4096 : 4096;
     if (
         !$request->is_json_content_type() ||
         !is_string($body) ||
@@ -172,6 +221,9 @@ function mbb_document_tools_input($request, bool $preview): array
     $data = get_object_vars($object);
     $keys = array_keys($data);
     $allowed = $preview ? ['post_id', 'expected', 'receipt', 'source'] : ['post_id', 'expected'];
+    if ($preview && $fields) {
+        $allowed[] = 'fieldChanges';
+    }
     sort($keys);
     sort($allowed);
     if (
@@ -189,6 +241,9 @@ function mbb_document_tools_input($request, bool $preview): array
         throw new InvalidArgumentException('document_request');
     }
     mbb_document_tools_unique_json_keys($body);
+    if ($preview && $fields) {
+        $data['fieldChanges'] = json_decode($body, true, 16, JSON_THROW_ON_ERROR)['fieldChanges'];
+    }
     return $data;
 }
 /** Linear duplicate-key check after JSON syntax/Unicode/depth validation by the caller. */
@@ -251,10 +306,10 @@ function mbb_document_tools_apply_permission($r)
     }
     return true;
 }
-function mbb_document_tools_request($r, bool $preview, bool $apply = false)
+function mbb_document_tools_request($r, bool $preview, bool $apply = false, bool $fields = false)
 {
     try {
-        $r = mbb_document_tools_input($r, $preview);
+        $r = mbb_document_tools_input($r, $preview, $fields);
     } catch (Throwable) {
         return mbb_error(
             'document_request',
@@ -274,6 +329,7 @@ function mbb_document_tools_request($r, bool $preview, bool $apply = false)
         }
         $current = mbb_document_tools_current($id, $r['expected']);
         if (!$preview) {
+            $capturedFields = $fields ? mbb_document_tools_fields(get_post($id)) : null;
             $final = mbb_document_tools_current($id, $r['expected']);
             if ($current['claims'] !== $final['claims']) {
                 mbb_document_tools_fail();
@@ -287,13 +343,22 @@ function mbb_document_tools_request($r, bool $preview, bool $apply = false)
                 'sourceSha256' => $current['claims']['source'],
                 'serializedSha256' => $current['claims']['serialized'],
                 'receipt' => mbb_document_tools_receipt(
-                    $current['claims'] + ['expires' => time() + 900],
+                    $current['claims'] +
+                        ($fields ? ['fieldScope' => 1] : []) + ['expires' => time() + 900],
                 ),
             ];
+            if ($fields) {
+                $result['fields'] = $capturedFields;
+            }
         } else {
             $claims = mbb_document_tools_verify($r['receipt']);
             $baseline = $claims;
             unset($baseline['expires']);
+            if ($fields && ($baseline['fieldScope'] ?? null) === 1) {
+                unset($baseline['fieldScope']);
+            } elseif ($fields) {
+                mbb_document_tools_fail();
+            }
             if (
                 $baseline !== $current['claims'] ||
                 !is_string($r['source']) ||
@@ -315,6 +380,9 @@ function mbb_document_tools_request($r, bool $preview, bool $apply = false)
                 as $key => $value
             ) {
                 $request->set_param($key, $value);
+            }
+            if ($fields) {
+                $request->set_param('document_field_changes', $r['fieldChanges']);
             }
             $result = mbb_preview($request);
             if (
@@ -357,17 +425,23 @@ function mbb_document_tools_request($r, bool $preview, bool $apply = false)
     }
 }
 add_action('rest_api_init', static function () {
-    foreach (['capture' => false, 'preview' => true, 'apply' => true] as $name => $preview) {
+    foreach (
+        ['capture', 'preview', 'apply', 'capture-fields', 'preview-fields', 'apply-fields']
+        as $name
+    ) {
+        $fields = str_ends_with($name, '-fields');
+        $preview = !str_starts_with($name, 'capture');
+        $apply = str_starts_with($name, 'apply');
         register_rest_route('mbb/v1', '/document-tools/' . $name, [
             'methods' => 'POST',
-            'permission_callback' =>
-                $name === 'apply'
-                    ? 'mbb_document_tools_apply_permission'
-                    : 'mbb_merge_read_permission',
+            'permission_callback' => $apply
+                ? 'mbb_document_tools_apply_permission'
+                : 'mbb_merge_read_permission',
             'callback' => static fn($r) => mbb_document_tools_request(
                 $r,
                 $preview,
-                $name === 'apply',
+                $apply,
+                $fields,
             ),
         ]);
     }

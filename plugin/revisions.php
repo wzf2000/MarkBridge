@@ -158,7 +158,8 @@ function mbb_pair_snapshot($id, $after_id = 0)
             (!$meta || $meta === $expected) &&
             $v->post_content === $p->post_content &&
             $v->post_content_filtered === $p->post_content_filtered &&
-            $v->post_title === $p->post_title
+            $v->post_title === $p->post_title &&
+            $v->post_excerpt === $p->post_excerpt
         ) {
             return $v->ID;
         }
@@ -172,7 +173,8 @@ function mbb_pair_snapshot($id, $after_id = 0)
     if (
         $v->post_content !== $p->post_content ||
         $v->post_content_filtered !== $p->post_content_filtered ||
-        $v->post_title !== $p->post_title
+        $v->post_title !== $p->post_title ||
+        $v->post_excerpt !== $p->post_excerpt
     ) {
         throw new RuntimeException(mbb_t('Revision content verification failed'));
     }
@@ -185,7 +187,8 @@ add_filter(
         if (!empty($GLOBALS['mbb_paired_save'])) {
             return $latest->post_content !== $post->post_content ||
                 $latest->post_content_filtered !== $post->post_content_filtered ||
-                $latest->post_title !== $post->post_title;
+                $latest->post_title !== $post->post_title ||
+                $latest->post_excerpt !== $post->post_excerpt;
         }
         return $changed;
     },

@@ -266,6 +266,17 @@ MarkBridgeDocumentTools.registerTool('example-review', {
 });
 ```
 
+Tools that offer collaborative article metadata can detect `captureFields` and `proposeFields`.
+`captureFields()` adds the saved raw `fields: {title, excerpt}` to the opening.
+`proposeFields({openingToken, source, fieldChanges})` takes only changed keys, each with
+`{expectedSha256, value}`. Hash the saved field's UTF-8 bytes. Titles follow the ordinary
+title validation and allow up to 1,024 bytes. Excerpts can be cleared or contain HTML
+accepted unchanged by WordPress, up to 16,384 bytes. Field openings and body-only openings
+use separate receipts. Both include the existing full article and source-binding baseline.
+Main shows old and new fields alongside the body differences. Apply opens the paired
+Markdown editor even when the tool was launched in Gutenberg. Its source Undo and Redo
+include the proposed fields. The author previews and confirms one ordinary paired save.
+
 `capture()` requires an existing, saved managed article and clean native/Markdown editing state,
 including title/metadata, component parameters and resource imports. Authors save pending edits
 before opening a candidate. A native file-source entry opens the existing source editor first;

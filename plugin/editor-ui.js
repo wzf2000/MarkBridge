@@ -25,6 +25,30 @@
     saving = false;
   let dialog, source, title, docId, publication, status, diff, preview, save, reviewButton;
   let editorBody, previewBody, previewToggle, editToggle, workspace, splitToggle, sourceTools;
+  let editorFieldChanges = null;
+  function applyEditorFields(next) {
+    const previous = editorFieldChanges;
+    if (next === previous) return;
+    // Undoing a proposed title must preserve a later independent edit to that input.
+    if (
+      (previous?.title || next?.title) &&
+      title.value === (previous?.title?.value ?? base.title)
+    ) {
+      title.value = next?.title?.value ?? base.title;
+    }
+    editorFieldChanges = next;
+  }
+  function fieldDiff(target, before, changes) {
+    for (const [key, change] of Object.entries(changes || {})) {
+      const row = el('section', { className: 'mbb-document-field-diff' });
+      row.append(
+        el('strong', {}, key === 'title' ? T('Title') : T('Excerpt')),
+        el('del', {}, before[key]),
+        el('ins', {}, change.value),
+      );
+      target.append(row);
+    }
+  }
   let splitView = false,
     viewChoice = 0;
   function showPreview(visible) {
@@ -264,6 +288,16 @@
   const isConflict = (error) => ['conflict', 'source_conflict'].includes(error.code);
   function request() {
     return {
+      ...(editorFieldChanges && mode === 'markdown'
+        ? {
+            document_field_changes: {
+              ...editorFieldChanges,
+              ...(editorFieldChanges.title
+                ? { title: { ...editorFieldChanges.title, value: title.value } }
+                : {}),
+            },
+          }
+        : {}),
       ...(recoveryRecord?.identity_receipt
         ? { identity_receipt: recoveryRecord.identity_receipt }
         : {}),
@@ -1189,6 +1223,7 @@
         result.before,
         result.resource_plan?.projectedDocument.source || result.document.source,
       );
+      fieldDiff(diff, base?.frontmatter_current, result.document_field_changes);
       const previewContent = document.createElement('template');
       previewContent.innerHTML = rendered;
       await resources?.preview(result, previewContent.content);
@@ -1800,6 +1835,8 @@
       source,
       frame: () => preview,
       readSource,
+      readFields: () => editorFieldChanges,
+      applyFields: applyEditorFields,
       applySource: (raw) => {
         setSource(raw, true);
         mode = 'markdown';
@@ -1880,6 +1917,7 @@
     busy = true;
     loaded = false;
     base = null;
+    editorFieldChanges = null;
     candidate = null;
     candidateSource = null;
     conflict = null;
@@ -2295,6 +2333,7 @@
                 !source.disabled &&
                 readSource() === state.document.source &&
                 title.value === state.title &&
+                !editorFieldChanges &&
                 publication.value === state.post_status &&
                 featuredOverride === null &&
                 docId.value === state.document.documentId &&
@@ -2305,6 +2344,32 @@
             return !state.source_managed && !!native?.getCurrentPostId?.();
           },
           diff: (target, before, after) => showDiff(before, after, target),
+          fieldDiff,
+          applyFields: async (document, opening, changes, stillOpen) => {
+            if (!dialog?.open) await open(opening.context.post_id);
+            if (
+              !stillOpen() ||
+              !dialog?.open ||
+              !loaded ||
+              busy ||
+              saving ||
+              source.readOnly ||
+              base?.expected !== opening.context.expected ||
+              base.post_id !== opening.context.post_id ||
+              mode !== 'markdown' ||
+              readSource() !== base.document.source ||
+              title.value !== base.title ||
+              editorFieldChanges ||
+              window.wp?.data?.select?.('core/editor')?.isEditedPostDirty?.()
+            ) {
+              throw Error(
+                T(
+                  'The document candidate is unavailable or expired. Save current edits and reopen the tool.',
+                ),
+              );
+            }
+            sourceTools.commit(document.source, 0, 0, changes);
+          },
           styles: () =>
             MBB_MATH.style +
             (cfg.footnoteStyle || '') +
