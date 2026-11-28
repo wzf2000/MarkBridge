@@ -2,6 +2,7 @@
 
 import importlib.util
 import hashlib
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -23,6 +24,17 @@ release = module("release_workflow")
 
 
 class PackageLimits(unittest.TestCase):
+    def test_release_member_metadata(self):
+        stream = io.BytesIO()
+        with zipfile.ZipFile(stream, "w") as bundle:
+            package.write_archive_member(bundle, "release.json", b"{}\n")
+        with zipfile.ZipFile(stream) as bundle:
+            member = bundle.getinfo("release.json")
+            self.assertEqual(member.date_time, (2026, 1, 1, 0, 0, 0))
+            self.assertEqual(member.external_attr >> 16, 0o100644)
+            self.assertEqual(member.compress_type, zipfile.ZIP_DEFLATED)
+            self.assertEqual(bundle.read(member), b"{}\n")
+
     def test_compressed_size_boundary_preserves_existing_archive(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

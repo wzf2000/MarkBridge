@@ -7,6 +7,11 @@ import re
 import subprocess
 import zipfile
 
+if __package__:
+    from .package import write_archive_member
+else:
+    from package import write_archive_member
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -93,10 +98,7 @@ def main():
     try:
         with zipfile.ZipFile(candidate, "w", zipfile.ZIP_DEFLATED) as bundle:
             for name, body in sorted(payload.items()):
-                info = zipfile.ZipInfo("markbridge-source/" + name, (2026, 1, 1, 0, 0, 0))
-                info.external_attr = 0o100644 << 16
-                info.compress_type = zipfile.ZIP_DEFLATED
-                bundle.writestr(info, body)
+                write_archive_member(bundle, "markbridge-source/" + name, body)
         with zipfile.ZipFile(candidate) as bundle:
             if bundle.testzip() is not None:
                 raise RuntimeError("Source archive CRC failed")

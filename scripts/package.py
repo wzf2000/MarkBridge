@@ -12,6 +12,14 @@ MAX_ARCHIVE_BYTES = 10_000_000
 HASHED_ASSET = re.compile(r"[a-z0-9][a-z0-9-]*-([0-9a-f]{12})\.(?:js|css|html)")
 
 
+def write_archive_member(bundle, name, content):
+    """Give release files the same metadata regardless of the local checkout."""
+    info = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
+    info.external_attr = 0o100644 << 16
+    info.compress_type = zipfile.ZIP_DEFLATED
+    bundle.writestr(info, content)
+
+
 def retained_assets(root, tracked, active):
     """Only reviewed, tracked content-addressed compatibility resources enter the ZIP."""
     manifest = root / "retained-assets.json"
@@ -167,15 +175,9 @@ def main():
     manifest_bytes = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
     candidate = archive.with_suffix(".zip.tmp")
     with zipfile.ZipFile(candidate, "w", zipfile.ZIP_DEFLATED) as bundle:
-        info = zipfile.ZipInfo("markbridge/release-manifest.json", (2026, 1, 1, 0, 0, 0))
-        info.external_attr = 0o100644 << 16
-        info.compress_type = zipfile.ZIP_DEFLATED
-        bundle.writestr(info, manifest_bytes)
+        write_archive_member(bundle, "markbridge/release-manifest.json", manifest_bytes)
         for name, path in sorted(files.items()):
-            info = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
-            info.external_attr = 0o100644 << 16
-            info.compress_type = zipfile.ZIP_DEFLATED
-            bundle.writestr(info, path.read_bytes())
+            write_archive_member(bundle, name, path.read_bytes())
     finalize_archive(candidate, archive)
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     archive.with_suffix(".zip.sha256").write_text(digest + "  " + archive.name + "\n")
