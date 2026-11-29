@@ -2299,7 +2299,10 @@
           }),
           canApply: () => {
             const state = dialog?.open ? base : cfg.state;
-            return !state?.source_managed || (!!state.source_write_available && !source.readOnly);
+            return (
+              !state?.source_managed ||
+              (!!state.source_write_available && source?.readOnly === false)
+            );
           },
           canReadPreview: () => {
             if (
@@ -2379,7 +2382,7 @@
             (cfg.codeDisplayStyle || '') +
             (cfg.projectionStyle || ''),
           validateApply: (document) => {
-            if (source.readOnly && dialog?.open)
+            if (dialog?.open && source?.readOnly !== false)
               throw Error(T('You do not have permission to edit this article.'));
             if (!dialog?.open) nativeDocumentCandidate?.validate(document);
           },
