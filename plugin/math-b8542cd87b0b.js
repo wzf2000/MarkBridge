@@ -49,7 +49,6 @@
       lspace: ['mo', 'mpadded'],
       rspace: ['mo'],
       voffset: ['mpadded'],
-      indentshift: ['mstyle'],
       minsize: ['mo'],
       maxsize: ['mo'],
       rowspacing: ['mtable'],
@@ -110,7 +109,6 @@
         'lspace',
         'rspace',
         'voffset',
-        'indentshift',
         'minsize',
         'maxsize',
         'linethickness',
@@ -159,32 +157,7 @@
       );
     return false;
   }
-  // The fixed generated SRE bookmark points from a fenced superscript to its own
-  // closing fence. Validate before stripping metadata so every target remains visible.
-  function generatedPointers(root) {
-    for (const node of root.querySelectorAll('[data-semantic-fencepointer]')) {
-      if (node.namespaceURI !== NS) unsafe();
-      const pointer = node.getAttribute('data-semantic-fencepointer');
-      if (!/^[1-9][0-9]{0,8}$/.test(pointer)) unsupported();
-      const targets = root.querySelectorAll(`[data-semantic-id="${pointer}"]`);
-      const target = targets[0];
-      if (target && target.namespaceURI !== NS) unsafe();
-      if (
-        node.localName !== 'msup' ||
-        node.getAttribute('data-semantic-type') !== 'superscript' ||
-        node.getAttribute('data-semantic-role') !== 'leftright' ||
-        targets.length !== 1 ||
-        target.localName !== 'mo' ||
-        target.getAttribute('data-semantic-type') !== 'fence' ||
-        target.getAttribute('data-semantic-role') !== 'close' ||
-        !node.firstElementChild?.contains(target)
-      )
-        unsupported();
-      node.removeAttribute('data-semantic-fencepointer');
-    }
-  }
   function clean(root, strip = false) {
-    if (strip) generatedPointers(root);
     let count = 0;
     const visit = (node, depth) => {
       if (++count > 4096 || depth > 32) unsupported();
@@ -209,16 +182,6 @@
           a.name === 'data-semantic-collapsed' &&
           a.value.length <= 8192 &&
           /^[() c0-9]+$/.test(a.value)
-        ) {
-          node.removeAttribute(a.name);
-          continue;
-        }
-        if (
-          strip &&
-          a.name === 'data-break-align' &&
-          tag === 'mtable' &&
-          a.value === 'bottom top' &&
-          node.getAttribute('columnalign') === 'right left'
         ) {
           node.removeAttribute(a.name);
           continue;
