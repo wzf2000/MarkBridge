@@ -135,7 +135,7 @@ Local tests: `tests/projections.{php,cjs}`, `tests/projection-plan.php`, `tests/
 
 `MBB_MATH.presentationMathML(tex, display=false)` joins the existing isolated MathJax 4.1.3 engine queue and returns `{mathml:string|null, reason:string|null}`. TeX remains limited to 20,000 UTF-16 code units as in the existing engine. Generated XML is independently parsed, limited to 128 KiB / 4,096 nodes / 32 levels and a closed Presentation MathML tag/typed-attribute subset. No URLs, events, style, resources, action, foreign namespace, or annotation-xml enter output. Only fixed engine auxiliary data annotations are removed; mathematical content is preserved or explicitly falls back to escaped TeX. The output adds plain application/x-tex annotation and alttext. Unsupported output or a formula error is reported as a fallback, never a successful merror; malformed/unsafe structure fails the candidate. Startup/session/request timeout behavior is unchanged.
 
-Main 3.13.0-rc.3 also accepts the fixed generated aligned table: `mtable`'s exact
+Main 3.13.0-rc.4 also accepts the fixed generated aligned table: `mtable`'s exact
 `data-break-align="bottom top"` is removed only with `columnalign="right left"`;
 `mstyle.indentshift` uses the existing finite dimension validator. A generated
 `msup` fenced-superscript bookmark is removed only when its bounded numeric pointer

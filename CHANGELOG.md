@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.13.0-rc.4
+
+- 从实体依赖目录构建，保留 RC2 的 kernel、emoji 和旧数学资源指纹；失败 RC3 构建不作为兼容资源基线。
+
 ## 3.13.0-rc.3
 
 - 普通两行 aligned 公式可从正式接口取得经过清洗的 Presentation MathML，保留原 TeX、等号和指数结构。仅识别固定 MathJax 生成的行对齐元数据与同公式 closing-fence 指针，沿用有限维度和结构校验；其他未知结构保持原来的明确回退。

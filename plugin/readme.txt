@@ -3,7 +3,7 @@ Tags: markdown, blocks, editor, mathjax, revisions
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 3.13.0-rc.3
+Stable tag: 3.13.0-rc.4
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -29,7 +29,7 @@ Private paired candidate backups for existing managed articles are stored in non
 
 == Changelog ==
 
-= 3.13.0-rc.3 =
+= 3.13.0-rc.4 =
 * Preserve supported two-line aligned equations in validated Presentation MathML, including original TeX and bounded generated metadata.
 
 = 3.13.0-rc.2 =
