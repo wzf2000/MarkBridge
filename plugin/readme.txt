@@ -3,7 +3,7 @@ Tags: markdown, blocks, editor, mathjax, revisions
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 3.13.0-rc.2
+Stable tag: 3.13.0-rc.3
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -28,6 +28,9 @@ Private paired candidate backups for existing managed articles are stored in non
 3. Import a test Markdown draft, preview, save and reopen. Existing Node installations should review the upgrade guide before changing their backend.
 
 == Changelog ==
+
+= 3.13.0-rc.3 =
+* Preserve supported two-line aligned equations in validated Presentation MathML, including original TeX and bounded generated metadata.
 
 = 3.13.0-rc.2 =
 * Fix applying a document candidate on a freshly opened post in the native WordPress editor.
