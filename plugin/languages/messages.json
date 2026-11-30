@@ -2309,5 +2309,10 @@
   "Synchronous JavaScript. The input variable contains the standard input text. The example remains readable when execution is unavailable.": "JavaScript 同步脚本。input 变量是标准输入文本；无法运行时仍可阅读示例。",
   "Synchronous JavaScript. The input variable contains the standard input text. The editor preview does not execute programs.": "JavaScript 同步脚本。input 变量是标准输入文本；编辑器预览不执行程序。",
   "Collapse stage navigation": "收起阶段导航",
-  "Expand stage navigation": "展开阶段导航"
+  "Expand stage navigation": "展开阶段导航",
+  "Download PDF": "下载 PDF",
+  "Download EPUB": "下载 EPUB",
+  "Download HTML": "下载 HTML",
+  "Download ZIP": "下载 ZIP",
+  "This publication is prepared on the server. Review the snapshot scope, then confirm and download the selected format. Articles and resources are checked again before download.": "所选格式在服务器上生成。检查快照范围后确认并下载；下载前会重新检查文章与资源。"
 }

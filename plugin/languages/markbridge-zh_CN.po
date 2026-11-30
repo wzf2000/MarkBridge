@@ -2486,6 +2486,22 @@ msgid "Download CSL-JSON subset"
 msgstr "下载 CSL-JSON 子集"
 
 #: plugin/i18n.js
+msgid "Download EPUB"
+msgstr "下载 EPUB"
+
+#: plugin/i18n.js
+msgid "Download HTML"
+msgstr "下载 HTML"
+
+#: plugin/i18n.js
+msgid "Download PDF"
+msgstr "下载 PDF"
+
+#: plugin/i18n.js
+msgid "Download ZIP"
+msgstr "下载 ZIP"
+
+#: plugin/i18n.js
 msgid "Download current candidate .md"
 msgstr "下载当前候选 .md"
 
@@ -8563,6 +8579,10 @@ msgstr "此预览生成规范化的跨站副本，并解除旧附件 ID；导入
 #: plugin/i18n.js
 msgid "This publication adapter does not support this collection schema. Select a compatible format."
 msgstr "此出版格式不支持当前文集编排，请选择兼容格式。"
+
+#: plugin/i18n.js
+msgid "This publication is prepared on the server. Review the snapshot scope, then confirm and download the selected format. Articles and resources are checked again before download."
+msgstr "所选格式在服务器上生成。检查快照范围后确认并下载；下载前会重新检查文章与资源。"
 
 #: plugin/i18n.js
 msgid "This registered field is required."

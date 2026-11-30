@@ -2486,6 +2486,22 @@ msgid "Download CSL-JSON subset"
 msgstr ""
 
 #: plugin/i18n.js
+msgid "Download EPUB"
+msgstr ""
+
+#: plugin/i18n.js
+msgid "Download HTML"
+msgstr ""
+
+#: plugin/i18n.js
+msgid "Download PDF"
+msgstr ""
+
+#: plugin/i18n.js
+msgid "Download ZIP"
+msgstr ""
+
+#: plugin/i18n.js
 msgid "Download current candidate .md"
 msgstr ""
 
@@ -8562,6 +8578,10 @@ msgstr ""
 
 #: plugin/i18n.js
 msgid "This publication adapter does not support this collection schema. Select a compatible format."
+msgstr ""
+
+#: plugin/i18n.js
+msgid "This publication is prepared on the server. Review the snapshot scope, then confirm and download the selected format. Articles and resources are checked again before download."
 msgstr ""
 
 #: plugin/i18n.js
