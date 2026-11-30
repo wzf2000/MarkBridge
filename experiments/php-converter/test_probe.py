@@ -28,6 +28,18 @@ def request_php(request):
 
 
 class ProbeTests(unittest.TestCase):
+    def test_merged_table_round_trip(self):
+        fixture = json.loads((ROOT.parents[1] / "tests/fixtures/merged-table.json").read_text())
+        source = fixture["source"]
+        document = convert("markdown", source)
+        self.assertTrue(document["ok"], document)
+        self.assertEqual(convert("blocks", document["serialized"])["source"], source)
+        for cell in fixture["invalidCells"]:
+            with self.subTest(cell=cell):
+                invalid = convert("markdown", f"<table><tbody><tr>{cell}</tr></tbody></table>\n")
+                self.assertFalse(invalid["ok"], invalid)
+                self.assertEqual(invalid["code"], "HTML_ATTRIBUTES")
+
     def test_historical_html_text_profile_requires_a_complete_snapshot(self):
         source = "Before $x>y$ and $z>0$; literal &amp;gt;.\n"
         current = convert("markdown", source)

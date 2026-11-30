@@ -314,7 +314,7 @@ function safeURL(value) {
     fail('UNSAFE_URL', 'Disallowed URL scheme');
 }
 const tags = new Set(
-  'p br strong em s del span font code pre blockquote ul ol li a img table thead tbody tr th td hr h1 h2 h3 h4 h5 h6'.split(
+  'p br strong em s del span font code pre blockquote ul ol li a img table caption thead tbody tfoot tr th td hr h1 h2 h3 h4 h5 h6'.split(
     ' ',
   ),
 );
@@ -325,6 +325,8 @@ const attrs = {
   span: ['style', 'class'],
   font: ['color', 'style'],
   ol: ['start'],
+  td: ['rowspan', 'colspan'],
+  th: ['rowspan', 'colspan', 'scope'],
 };
 function safeHTML(html, allowMath = false) {
   technicalRawHTML(html, fail);
@@ -370,6 +372,19 @@ function safeHTML(html, allowMath = false) {
       )
         fail('UNSAFE_HTML_ATTRIBUTE', F('Unsupported attribute %1$s.%2$s', tag, a.name));
       if (['href', 'src'].includes(a.name)) safeURL(a.value);
+      if (a.name === 'rowspan' || a.name === 'colspan') {
+        const span = Number(a.value);
+        const row = a.name === 'rowspan';
+        if (
+          !a.value ||
+          /[^0-9]/.test(a.value) ||
+          span < (row ? 0 : 1) ||
+          span > (row ? 65534 : 1000)
+        )
+          fail('UNSAFE_HTML_ATTRIBUTE', F('Unsupported attribute %1$s.%2$s', tag, a.name));
+      }
+      if (a.name === 'scope' && !['row', 'col', 'rowgroup', 'colgroup'].includes(a.value))
+        fail('UNSAFE_HTML_ATTRIBUTE', F('Unsupported attribute %1$s.%2$s', tag, a.name));
       if (a.name === 'style')
         for (const rule of a.value.split(';').filter((x) => x.trim())) {
           const parts = rule.split(':');

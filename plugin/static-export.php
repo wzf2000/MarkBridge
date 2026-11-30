@@ -254,7 +254,7 @@ function mbb_static_export_body(
     [$doc, $xpath, $root] = mbb_static_export_fragment($html);
     $allowed = explode(
         ' ',
-        'p h1 h2 h3 h4 h5 h6 div section figure figcaption blockquote ul ol li pre code strong em del s sub sup span a img hr br table thead tbody tfoot tr th td details summary font',
+        'p h1 h2 h3 h4 h5 h6 div section figure figcaption blockquote ul ol li pre code strong em del s sub sup span a img hr br table caption thead tbody tfoot tr th td details summary font',
     );
     foreach (iterator_to_array($xpath->query('.//*', $root)) as $n) {
         if (!in_array($n->tagName, $allowed, true)) {

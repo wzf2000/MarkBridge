@@ -4,7 +4,7 @@
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-818cf8"></a>
   <img alt="WordPress 7.1" src="https://img.shields.io/badge/WordPress-7.1-21759b">
   <img alt="PHP 8.2+" src="https://img.shields.io/badge/PHP-8.2%2B-777bb4">
-  <img alt="Version 3.13.0-rc.4" src="https://img.shields.io/badge/version-3.13.0--rc.4-818cf8">
+  <img alt="Version 3.13.0-rc.5" src="https://img.shields.io/badge/version-3.13.0--rc.5-818cf8">
 </p>
 
 <p align="center"><strong>用 Markdown 写作，用区块调整。保存时，让两种格式保持一致。</strong></p>
@@ -41,7 +41,9 @@ flowchart LR
 
 ## 开始使用
 
-**3.13.0-rc.4** 的公式接口支持固定 MathJax 生成的普通两行 aligned 结构，保留原 TeX、等号和指数；网页与打印仍使用原 CHTML 排版。
+**3.13.0-rc.5** 可在 Markdown 中直接写带合并单元格的 HTML 表格，用 `<caption>` 写表题、`<thead>` 写表头、`<tfoot>` 写合计。正文单元格和表头支持 `rowspan` 和 `colspan`。例如 `rowspan="0"` 会延伸到本行组末尾。表头可用 `scope` 标明它对应的行、列或分组。
+
+公式接口支持固定 MathJax 生成的普通两行 aligned 结构，保留原 TeX、等号和指数。网页与打印使用原 CHTML 排版。
 
 **3.13.0-rc.2** 支持直接在 WordPress 原生编辑器应用正文候选。标题与摘要也可以和正文一起核对、撤销和保存。
 

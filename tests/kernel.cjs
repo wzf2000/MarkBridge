@@ -19,6 +19,7 @@ function convert(items) {
   assert(response.ok, JSON.stringify(response));
   return response.document;
 }
+const tableFixture = require('./fixtures/merged-table.json');
 const fixtures = [
   '# Heading\n\n中文 **bold** and *emphasis*.\n',
   '```python\nprint("$literal$", "\\\\path")\n```\n',
@@ -31,8 +32,17 @@ const fixtures = [
   '> Outer\n>\n> > $$\n> > x > y\n> > $$\n',
   '- Item\n\n  > $$\n  > a+b\n  > $$\n',
   '> ```text\n> $$\n> literal\n> $$\n> ```\n\n> `$$` is code.\n',
+  tableFixture.source,
 ];
 const documents = [];
+for (let start = 0; start < tableFixture.invalidCells.length; start += 5) {
+  const items = tableFixture.invalidCells.slice(start, start + 5).map((cell) => ({
+    mode: 'markdown',
+    source: '<table><tbody><tr>' + cell + '</tr></tbody></table>\n',
+    documentId: 'table-attributes',
+  }));
+  assert.ok(convert(items).every((result) => !result.ok));
+}
 for (let start = 0; start < fixtures.length; start += 5) {
   const sources = fixtures.slice(start, start + 5);
   const results = convert(
