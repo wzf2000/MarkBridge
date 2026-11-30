@@ -183,6 +183,34 @@ function formulaFrom(target, owner) {
   const nested = wrapper?.querySelector('span.mbb-math[data-mbb-tex]');
   return nested && records.has(nested) ? nested : null;
 }
+// Check declarative isolation before touching contentDocument: WebKit reports
+// sandbox violations even when the access is inside a try/catch.
+function readableFrameDocument(frame) {
+  const sandbox = frame.getAttribute('sandbox');
+  if (
+    sandbox !== null &&
+    !sandbox
+      .toLowerCase()
+      .split(/[\t\n\f\r ]+/)
+      .includes('allow-same-origin')
+  )
+    return null;
+  const owner = frame.ownerDocument;
+  try {
+    const origin = owner.defaultView?.origin;
+    if (!origin || origin === 'null') return null;
+    if (!frame.hasAttribute('srcdoc')) {
+      const target = new URL(frame.getAttribute('src') || 'about:blank', owner.baseURI);
+      const inherited =
+        target.protocol === 'about:' && target.host === '' && target.pathname === 'blank';
+      if (!inherited && target.origin !== origin) return null;
+    }
+    return frame.contentDocument;
+  } catch {
+    // A permitted frame may have navigated away since its declared URL.
+    return null;
+  }
+}
 function observeDocument(owner) {
   if (!owner?.body || observedDocuments.has(owner)) return;
   observedDocuments.add(owner);
@@ -193,10 +221,10 @@ function observeDocument(owner) {
     for (const frame of owner.querySelectorAll('iframe')) {
       if (frame.hidden) continue;
       try {
-        observeDocument(frame.contentDocument);
+        observeDocument(readableFrameDocument(frame));
         if (!observedFrames.has(frame)) {
           observedFrames.add(frame);
-          frame.addEventListener('load', () => observeDocument(frame.contentDocument));
+          frame.addEventListener('load', () => observeDocument(readableFrameDocument(frame)));
         }
       } catch {
         // Gutenberg editor canvases are same-origin; unrelated frames stay untouched.
@@ -248,7 +276,10 @@ export function installInlineMathDecorations() {
   globalThis.MBB_MATH?.subscribeStyles?.((css) => {
     for (const [owner, entry] of sheets) {
       const frame = owner.defaultView?.frameElement;
-      if (owner !== document && (!frame || !frame.isConnected || frame.contentDocument !== owner)) {
+      if (
+        owner !== document &&
+        (!frame || !frame.isConnected || readableFrameDocument(frame) !== owner)
+      ) {
         sheets.delete(owner);
         continue;
       }

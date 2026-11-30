@@ -1,5 +1,11 @@
 # 当前验证范围
 
+## 3.13.0-rc.6：隔离预览与同源编辑画布
+
+独立 WebKit 和 Chromium 使用维护源中实际的安装、扫描、加载回调与公式绘制函数，覆盖带混合大小写同源许可的 sandbox、srcdoc、带查询和片段的 about:blank，以及 srcdoc 内的同源 HTTP 子画布。允许的画布均生成公式预览；无同源许可的预览、明确跨源地址和加载时改为隔离预览的画布均未读取 contentDocument，未产生 pageerror。测试仅以固定合成数学响应代替 MathJax 服务，不代替完整 WordPress 编辑和保存验收。既有 iframe 隔离、正文和保存流程没有更改。跨源重定向的最终来源不能从声明地址提前判断，仍保留访问异常保护。
+
+在包根通过 `./dev --heavy` 进入本目录后运行 `npm run test:inline-math-frames`；默认 Chromium，设置 `MARKBRIDGE_FRAME_BROWSER=webkit` 和已安装的 `PLAYWRIGHT_BROWSERS_PATH` 可验证 WebKit。原构建、发布源码和格式检查通过。rc5 的 kernel 指纹原字节进入兼容资源表，旧 URL 保持可交付。
+
 ## 3.13.0-rc.4：普通对齐公式的 MathML
 
 原构建与资源生成通过。当前候选使用同一锁文件的实体依赖目录；失败 RC3 的软链依赖构建仅保留为对照，不作为兼容资源来源。实体构建的 kernel／emoji 活动指纹及全部 RC2 指纹逐字节保持，活动资源仅数学脚本改变，未携带临时依赖路径。固定 MathJax 4.1.3 的实际作者两行公式经公开 presentationMathML 接口取得完整结构；桌面与手机浏览器分别核对两行正文次序、两个等号、两个平方指数与逐字相同的 TeX 注释。已知生成排版元数据和 closing-fence 指针仅在有限值／同公式目标验证后移除，定向拒绝错误节点、失配或重复指针、外部目标及越界维度；旧 MathML 上限、安全拒绝、其它公式、CHTML 与字体预览回归保持。
