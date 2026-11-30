@@ -347,7 +347,9 @@
         ),
       );
     formats.value = adapter;
+    formats.disabled = loading !== null;
     formats.onchange = () => {
+      if (loading !== null) return;
       invalidate(false);
       adapter = formats.value;
       render();
