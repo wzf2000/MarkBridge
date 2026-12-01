@@ -282,7 +282,7 @@ function mbb_component_index_definition_fits(array $p, ?string &$fingerprint = n
         'purposeUnknown' => mbb_component_purpose_unknown($p),
         ...isset($p['authoringGroup']) ? ['authoringGroup' => $p['authoringGroup']] : [],
         ...isset($p['activityVersion']) ? ['activityVersion' => $p['activityVersion']] : [],
-        'fingerprint' => $fingerprint = markbridge_teaching_component_fingerprint($p['id'], $p),
+        'fingerprint' => ($fingerprint = markbridge_teaching_component_fingerprint($p['id'], $p)),
     ];
     return mbb_component_index_bytes(
         $entries,
@@ -401,7 +401,12 @@ function mbb_component_recheck(array $provider): array
         $provider['status'] = 'resource-unavailable';
     } elseif (filesize($file) > $provider['budgets']['resourceBytes']) {
         $provider['status'] = 'resource-limit';
-    } elseif (!hash_equals($provider['resource']['sha256'], (string) hash_file('sha256', $file))) {
+    } elseif (
+        !hash_equals(
+            $provider['resource']['sha256'],
+            (string) mbb_component_bootstrap_sha256($file, $provider['budgets']['resourceBytes']),
+        )
+    ) {
         $provider['status'] = 'resource-integrity';
     }
     if (($provider['protocolVersion'] ?? null) === 2 && $provider['status'] === 'available') {

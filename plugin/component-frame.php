@@ -73,7 +73,7 @@ function mbb_component_v2_check(array $p): array
     if (
         $html === false ||
         strlen($html) > $limit ||
-        !hash_equals($p['resource']['sha256'], hash('sha256', $html))
+        !hash_equals($p['resource']['sha256'], mbb_component_resource_sha256($html))
     ) {
         throw new RuntimeException('FRAME_SHA');
     }
@@ -144,7 +144,7 @@ function mbb_component_bundle_body(array $p): string
     if (
         $raw === false ||
         strlen($raw) > 16384 ||
-        !hash_equals($p['resources']['sha256'], hash('sha256', $raw))
+        !hash_equals($p['resources']['sha256'], mbb_component_resource_sha256($raw))
     ) {
         throw new RuntimeException('MANIFEST_SHA');
     }
@@ -157,7 +157,7 @@ function mbb_component_bundle_body(array $p): string
         if (
             $bytes === false ||
             strlen($bytes) !== (int) $item->bytes ||
-            !hash_equals($item->sha256, hash('sha256', $bytes))
+            !hash_equals($item->sha256, mbb_component_resource_sha256($bytes))
         ) {
             throw new RuntimeException('RESOURCE_CHANGED');
         }

@@ -10,6 +10,41 @@ const MBB_COMPONENT_RESOURCE_LIMITS = [
     'total' => 2097152,
     'cache' => 4194304,
 ];
+/** Hash the bytes from this read. OpenSSL can use hardware SHA-256 for larger assets. */
+function mbb_component_resource_sha256(string $bytes): string
+{
+    if (strlen($bytes) >= 4096 && function_exists('openssl_digest')) {
+        $digest = openssl_digest($bytes, 'sha256');
+        if ($digest !== false) {
+            return $digest;
+        }
+    }
+    return hash('sha256', $bytes);
+}
+/** Bootstrap files already have a validated budget. Check it again on the bytes actually read. */
+function mbb_component_bootstrap_sha256(string $file, int $limit): string|false
+{
+    $stream = fopen($file, 'rb');
+    if ($stream === false) {
+        return false;
+    }
+    try {
+        $bytes = '';
+        do {
+            $chunk = fread($stream, min(65536, $limit + 1 - strlen($bytes)));
+            if ($chunk === false || ($chunk === '' && !feof($stream))) {
+                return false;
+            }
+            $bytes .= $chunk;
+            if (strlen($bytes) > $limit) {
+                return '';
+            }
+        } while (!feof($stream));
+        return mbb_component_resource_sha256($bytes);
+    } finally {
+        fclose($stream);
+    }
+}
 /** Decode bounded JSON without silently discarding duplicate keys or invalid Unicode. */
 function mbb_component_resource_json(string $text): mixed
 {
@@ -318,7 +353,7 @@ function mbb_component_resource_group(array $provider): array
     if (
         $raw === false ||
         strlen($raw) > 16384 ||
-        !hash_equals($r['sha256'], hash('sha256', $raw))
+        !hash_equals($r['sha256'], mbb_component_resource_sha256($raw))
     ) {
         throw new InvalidArgumentException('MANIFEST_SHA');
     }
@@ -346,7 +381,7 @@ function mbb_component_resource_group(array $provider): array
         if (
             $bytes === false ||
             strlen($bytes) !== $item['bytes'] ||
-            !hash_equals($item['sha256'], hash('sha256', $bytes))
+            !hash_equals($item['sha256'], mbb_component_resource_sha256($bytes))
         ) {
             throw new InvalidArgumentException('RESOURCE_SHA');
         }
@@ -386,7 +421,7 @@ function markbridge_teaching_resource_bytes(string $component, string $version, 
         if (
             $bytes === false ||
             strlen($bytes) !== $item['bytes'] ||
-            !hash_equals($item['sha256'], hash('sha256', $bytes))
+            !hash_equals($item['sha256'], mbb_component_resource_sha256($bytes))
         ) {
             throw new RuntimeException('RESOURCE_CHANGED');
         }

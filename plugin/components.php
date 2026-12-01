@@ -525,7 +525,13 @@ function mbb_component_register_checked(
                 ? 'resource-unavailable'
                 : (filesize($path) > $provider['budgets']['resourceBytes']
                     ? 'resource-limit'
-                    : (hash_equals($provider['resource']['sha256'], hash_file('sha256', $path))
+                    : (hash_equals(
+                        $provider['resource']['sha256'],
+                        mbb_component_bootstrap_sha256(
+                            $path,
+                            $provider['budgets']['resourceBytes'],
+                        ),
+                    )
                         ? 'available'
                         : 'resource-integrity'))));
     if ($resolved) {

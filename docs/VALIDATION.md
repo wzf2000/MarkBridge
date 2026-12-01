@@ -1,5 +1,9 @@
 # 当前验证范围
 
+## 3.13.0-rc.11 组件资源的现场 SHA-256 校验
+
+`tests/component-registry.php` 同时运行 `tests/component-resource-digests.php`。该入口覆盖二进制及空内容、4 KiB 分界、512 KiB 启动文件、原文件替换、字节超限和部分读取后出错。使用 PHP 的 `-d disable_functions=openssl_digest` 可复验原生散列路径。帧与资源组的端点及读取后复核沿用 `tests/component-frame.php` 的契约。
+
 ## 3.13.0-rc.10 组件登记与指纹
 
 在 Mac 的原生 WordPress 隔离站，对照 rc.9 验证了注册顺序、目录字节预算、重复定义、角色可见性、按需解析及实例读取。合成提供方覆盖字符串与整数互换、浮点值、嵌套对象原地修改、数组替换与还原。原生组件契约入口为 `tests/component-registry.php`、`tests/component-catalog.php`、`tests/component-frame.php` 和 `tests/component-instances.php`。
