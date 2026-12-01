@@ -1,5 +1,9 @@
 # 当前验证范围
 
+## 3.13.0-rc.10 组件登记与指纹
+
+在 Mac 的原生 WordPress 隔离站，对照 rc.9 验证了注册顺序、目录字节预算、重复定义、角色可见性、按需解析及实例读取。合成提供方覆盖字符串与整数互换、浮点值、嵌套对象原地修改、数组替换与还原。原生组件契约入口为 `tests/component-registry.php`、`tests/component-catalog.php`、`tests/component-frame.php` 和 `tests/component-instances.php`。
+
 ## 3.13.0-rc.9：受控地图的请求内配对核验
 
 `tests/references-cache.php` 用显式合成 WordPress 与转换权威调用实际 snapshot：32／64 个文档两遍仅各转换一次；轻量调用仅保留至多 64 个 SHA-256 成功键，普通调用仍返回完整文档且全文缓存至多 32 项。覆盖容量边界命中、FIFO 淘汰、完整文档回读、站点／docId／adapter／backend／runtime 变化、双正文变化、当前标题／作者／token、口令／编辑权限／撤回、转换错误不缓存及转换后的权限复核。此模型不加载真实数据库或 Node worker；真实 WordPress 计数与组合验收须独立执行。

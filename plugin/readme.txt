@@ -3,7 +3,7 @@ Tags: markdown, blocks, editor, mathjax, revisions
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 3.13.0-rc.9
+Stable tag: 3.13.0-rc.10
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -28,6 +28,9 @@ Private paired candidate backups for existing managed articles are stored in non
 3. Import a test Markdown draft, preview, save and reopen. Existing Node installations should review the upgrade guide before changing their backend.
 
 == Changelog ==
+
+= 3.13.0-rc.10 =
+* Look up registered component IDs and versions directly during provider registration. Reuse verified fingerprints for unchanged plain-data definitions within a request. Recompute fingerprints for mutable objects and changed definitions.
 
 = 3.13.0-rc.9 =
 * Reuse bounded request-only pair validation for controlled maps without retaining full document bodies or visibility decisions. Preserve full documents for other callers and recheck current permissions and identities.
