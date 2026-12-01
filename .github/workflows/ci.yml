@@ -305,6 +305,8 @@ jobs:
         run: python3 scripts/prepare_ci_package.py --bundle dist --sha "$SOURCE_SHA" --hydrate
       - uses: ./.github/actions/ci-wordpress
       - name: Install pinned browsers for this group
+        # The Firefox/WebKit group has completed this step in just over 51 minutes.
+        timeout-minutes: 60
         run: npx playwright install --with-deps ${{ matrix.install }}
       - name: Run every registered test in this group
         env:
