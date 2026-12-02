@@ -537,13 +537,14 @@ function mbb_component_register_checked(
     if ($resolved) {
         return $provider;
     }
-    if (!mbb_component_index_definition_fits($provider)) {
+    if (!mbb_component_index_definition_fits($provider, $fingerprint)) {
         return mbb_component_reject($id, 'catalog-limit');
     }
     $GLOBALS['mbb_component_defaults'][$id] ??= $provider['version'];
     $GLOBALS['mbb_components'][
         isset($registry[$id]) ? $id . '@' . $provider['version'] : $id
     ] = $provider;
+    mbb_component_remember_admitted_pin($provider, $fingerprint);
     return true;
 }
 add_action(

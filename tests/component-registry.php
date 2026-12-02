@@ -132,6 +132,23 @@ try {
         ),
         'Legacy DTO gained an optional field',
     );
+    $beforeDefaultChange = mbb_component_index_entries();
+    $definition = mbb_component_registry()['fixture'];
+    $definition['defaults']->n = 4;
+    $afterDefaultChange = mbb_component_index_entries();
+    registry_assert(
+        $afterDefaultChange['fixture@0.1.0']['fingerprint'] !==
+            $beforeDefaultChange['fixture@0.1.0']['fingerprint'] &&
+            $afterDefaultChange['fixture@0.1.0']['fingerprint'] ===
+                markbridge_teaching_component_fingerprint('fixture', $definition) &&
+            $afterDefaultChange['fixture@0.2.0'] === $beforeDefaultChange['fixture@0.2.0'],
+        'Updating one registered default must refresh its own catalog fingerprint',
+    );
+    $definition['defaults']->n = 3;
+    registry_assert(
+        mbb_component_index_entries() === $beforeDefaultChange,
+        'Restoring the registered default must restore the original catalog',
+    );
     foreach ([true, false] as $flag) {
         $localeProvider = $provider;
         $localeProvider['supportsUiLocale'] = $flag;

@@ -3,7 +3,7 @@ Tags: markdown, blocks, editor, mathjax, revisions
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 3.12.7-rc.2
+Stable tag: 3.12.7-rc.3
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -28,6 +28,9 @@ Private paired candidate backups for existing managed articles are stored in non
 3. Import a test Markdown draft, preview, save and reopen. Existing Node installations should review the upgrade guide before changing their backend.
 
 == Changelog ==
+
+= 3.12.7-rc.3 =
+* Reduce component registration work on page and REST requests. Reading a changed definition refreshes its fingerprint.
 
 = 3.12.7-rc.2 =
 * Restore the native editor test on the 3.12 maintenance branch. Both editor tests use the same metadata fixture.
