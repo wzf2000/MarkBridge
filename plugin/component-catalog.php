@@ -347,7 +347,12 @@ function mbb_component_recheck(array $provider): array
         $provider['status'] = 'resource-unavailable';
     } elseif (filesize($file) > $provider['budgets']['resourceBytes']) {
         $provider['status'] = 'resource-limit';
-    } elseif (!hash_equals($provider['resource']['sha256'], (string) hash_file('sha256', $file))) {
+    } elseif (
+        !hash_equals(
+            $provider['resource']['sha256'],
+            (string) mbb_component_bootstrap_sha256($file, $provider['budgets']['resourceBytes']),
+        )
+    ) {
         $provider['status'] = 'resource-integrity';
     }
     if (($provider['protocolVersion'] ?? null) === 2 && $provider['status'] === 'available') {

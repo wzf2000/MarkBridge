@@ -48,6 +48,7 @@ function esc_html($text)
     return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
 }
 require dirname(__DIR__) . '/plugin/components.php';
+require __DIR__ . '/component-resource-digests.php';
 function registry_assert($ok, $message)
 {
     if (!$ok) {
