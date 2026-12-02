@@ -4,7 +4,7 @@
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-818cf8"></a>
   <img alt="WordPress 7.1" src="https://img.shields.io/badge/WordPress-7.1-21759b">
   <img alt="PHP 8.2+" src="https://img.shields.io/badge/PHP-8.2%2B-777bb4">
-  <img alt="Version 3.12.7-rc.1" src="https://img.shields.io/badge/version-3.12.7--rc.1-818cf8">
+  <img alt="Version 3.12.7-rc.2" src="https://img.shields.io/badge/version-3.12.7--rc.2-818cf8">
 </p>
 
 <p align="center"><strong>用 Markdown 写作，用区块调整。保存时，让两种格式保持一致。</strong></p>
@@ -41,7 +41,7 @@ flowchart LR
 
 ## 开始使用
 
-**3.12.7-rc.1** 加快组件资源登记和输出时的摘要核验。较大资源优先使用 OpenSSL，运行环境也可使用 PHP 内置的 SHA-256。
+**3.12.7-rc.2** 加快组件资源登记和输出时的摘要核验。较大资源优先使用 OpenSSL，运行环境也可使用 PHP 内置的 SHA-256。
 
 **3.12.6** 修复原生编辑器读取组件小数参数时的字节变化，让未修改的文章正常载入逐项审阅；只读来源仍可预览，采用和保存继续分别检查写权限。
 

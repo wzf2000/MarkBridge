@@ -1,6 +1,7 @@
 <?php
 // Extends the existing pure saved-pair/receipt model; no WordPress or database writes.
 require __DIR__ . '/document-candidates.php';
+$GLOBALS['snapshot']['source_managed'] = false;
 function current_user_can(...$args)
 {
     return $GLOBALS['allowed'];
@@ -8,10 +9,6 @@ function current_user_can(...$args)
 function mbb_managed($id)
 {
     return true;
-}
-function get_post_meta($id, $key, $single)
-{
-    return '';
 }
 function mbb_candidate($r)
 {
