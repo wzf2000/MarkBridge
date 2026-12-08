@@ -924,7 +924,11 @@ function mbb_references_enqueue(): void
     wp_enqueue_script(
         'mbb-references-ui',
         plugins_url(mbb_asset('references-ui.js'), __FILE__),
-        ['mbb-i18n'],
+        [
+            function_exists('mbb_i18n_dependency')
+                ? mbb_i18n_dependency('mbb-references-ui')
+                : 'mbb-i18n',
+        ],
         substr(hash_file('sha256', __DIR__ . '/references-ui.js'), 0, 12),
         true,
     );

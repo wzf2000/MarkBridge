@@ -136,3 +136,113 @@ foreach (['markbridge', 'markdown-block-bridge'] as $slug) {
     );
 }
 echo "Registered plugin-slug translation paths preserve normal and symlink installations.\n";
+
+$GLOBALS['lc_is_admin'] = false;
+$GLOBALS['lc_scripts'] = (object) ['registered' => []];
+$GLOBALS['lc_inline'] = [];
+$GLOBALS['lc_translations'] = [];
+function is_admin()
+{
+    return $GLOBALS['lc_is_admin'];
+}
+function get_locale()
+{
+    return 'zh_CN';
+}
+function get_user_locale()
+{
+    return 'zh_CN';
+}
+function mbb_asset($file)
+{
+    return $file;
+}
+function plugins_url($path, $file)
+{
+    return '/plugin/' . $path;
+}
+function wp_scripts()
+{
+    return $GLOBALS['lc_scripts'];
+}
+function wp_register_script($handle, $src, $deps = [], $ver = false, $in_footer = false)
+{
+    $GLOBALS['lc_scripts']->registered[$handle] = (object) [
+        'handle' => $handle,
+        'src' => $src,
+        'deps' => $deps,
+        'ver' => $ver,
+        'in_footer' => $in_footer,
+    ];
+}
+function wp_add_inline_script($handle, $data, $position = 'after')
+{
+    $GLOBALS['lc_inline'][$handle][$position][] = $data;
+}
+function wp_set_script_translations($handle, $domain, $path)
+{
+    $GLOBALS['lc_translations'][$handle] = ['domain' => $domain, 'path' => $path];
+}
+
+foreach ([false, true] as $admin) {
+    $GLOBALS['lc_is_admin'] = $admin;
+    $GLOBALS['lc_scripts'] = (object) ['registered' => []];
+    $GLOBALS['lc_inline'] = [];
+    $GLOBALS['lc_translations'] = [];
+    foreach (
+        [
+            'mbb-presentation-loader' => [],
+            'mbb-math' => ['mbb-diagnostics', 'mbb-math-explorer'],
+            'mbb-math-explorer' => ['mbb-i18n'],
+            'mbb-media-presentation' => ['mbb-i18n'],
+            'mbb-components' => ['mbb-diagnostics'],
+            'mbb-teaching' => [],
+            'mbb-diagnostics' => [],
+            'mbb-references-ui' => ['mbb-i18n'],
+            'mbb-editor-ui' => ['wp-data'],
+            'mbb-kernel' => ['mbb-math'],
+            'mbb-collections' => ['mbb-i18n'],
+        ]
+        as $handle => $deps
+    ) {
+        wp_register_script($handle, '/plugin/' . $handle . '.js', $deps, '1', true);
+    }
+    mbb_i18n_scripts();
+    $expectedRuntimes = $admin ? ['mbb-i18n'] : ['mbb-i18n', 'mbb-i18n-frontend'];
+    foreach ($expectedRuntimes as $runtime) {
+        lc_assert(
+            isset($GLOBALS['lc_scripts']->registered[$runtime]),
+            'Missing i18n runtime registration for ' . $runtime,
+        );
+        $translation = $GLOBALS['lc_translations'][$runtime] ?? null;
+        lc_assert(
+            $translation !== null &&
+                $translation['domain'] === 'markbridge' &&
+                is_file($translation['path'] . '/markbridge-zh_CN-' . $runtime . '.json'),
+            'Missing translation catalog for ' . $runtime,
+        );
+    }
+    if ($admin) {
+        lc_assert(
+            !isset($GLOBALS['lc_scripts']->registered['mbb-i18n-frontend']),
+            'Admin screen should not register mbb-i18n-frontend unnecessarily',
+        );
+    }
+    foreach (mbb_i18n_frontend_handles() as $handle) {
+        $deps = $GLOBALS['lc_scripts']->registered[$handle]->deps;
+        $expected = $admin ? 'mbb-i18n' : 'mbb-i18n-frontend';
+        $forbidden = $admin ? 'mbb-i18n-frontend' : 'mbb-i18n';
+        lc_assert(
+            in_array($expected, $deps, true) && !in_array($forbidden, $deps, true),
+            'Unexpected i18n dependency for ' . $handle . ' (admin=' . ($admin ? '1' : '0') . ')',
+        );
+    }
+    foreach (['mbb-editor-ui', 'mbb-kernel', 'mbb-collections'] as $handle) {
+        $deps = $GLOBALS['lc_scripts']->registered[$handle]->deps;
+        lc_assert(
+            in_array('mbb-i18n', $deps, true) && !in_array('mbb-i18n-frontend', $deps, true),
+            'Editor/admin handle did not keep full mbb-i18n: ' . $handle,
+        );
+    }
+}
+echo "Frontend and admin script i18n runtime bindings passed.\n";

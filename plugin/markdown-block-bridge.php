@@ -43,7 +43,7 @@ add_action('init', function () {
     wp_register_script(
         'mbb-math-explorer',
         plugins_url(mbb_asset('math-explorer.js'), __FILE__),
-        ['mbb-i18n'],
+        [mbb_i18n_dependency('mbb-math-explorer')],
         substr(hash_file('sha256', __DIR__ . '/math-explorer.js'), 0, 12),
         true,
     );
@@ -70,7 +70,7 @@ add_action('wp_enqueue_scripts', function () {
         wp_enqueue_script(
             'mbb-media-presentation',
             plugins_url(mbb_asset('media-presentation.js'), __FILE__),
-            ['mbb-i18n'],
+            [mbb_i18n_dependency('mbb-media-presentation')],
             substr(hash_file('sha256', __DIR__ . '/media-presentation.js'), 0, 12),
             true,
         );

@@ -141,11 +141,191 @@ function mbb_code_languages()
     }
     return array_values(array_unique($languages));
 }
+function mbb_markup_needs_presentation(string $html): bool
+{
+    if (
+        preg_match(
+            '/<!--\s*wp:(?:mbb\/|details\b)|\bdata-mbb-teaching\b|\bwp-block-details\b|\bwp-block-mbb-(?!math\b)[a-z0-9-]+|\bmbb-(?:xref|cite|footnote-ref|footnotes)\b/i',
+            $html,
+        )
+    ) {
+        return true;
+    }
+    $text = preg_replace('~<(pre|code|script|style|textarea)\b[^>]*>[\s\S]*?</\1\s*>~i', '', $html);
+    return (bool) preg_match('/\[(?:mbb|markbridge)[-_a-z0-9]*\b/i', $text);
+}
+
+function mbb_content_needs_presentation(string $html): bool
+{
+    if ($html === '') {
+        return false;
+    }
+    if (mbb_markup_needs_presentation($html)) {
+        return true;
+    }
+    $without_math = preg_replace(
+        '~<pre\b[^>]*class=["\'][^"\']*\bwp-block-mbb-math\b[^"\']*["\'][^>]*>[\s\S]*?</pre\s*>~i',
+        '',
+        $html,
+    );
+    if (preg_match('~<pre\b[^>]*>\s*<code\b~i', $without_math)) {
+        return true;
+    }
+    $text = preg_replace('~<(pre|code|script|style|textarea)\b[^>]*>[\s\S]*?</\1\s*>~i', '', $html);
+    return (bool) preg_match('/:[a-zA-Z0-9_+\-]+:/', strip_tags($text));
+}
+
+function mbb_post_needs_presentation($post): bool
+{
+    if (!is_object($post)) {
+        return false;
+    }
+    if (
+        !empty($post->ID) &&
+        function_exists('get_post_meta') &&
+        get_post_meta((int) $post->ID, '_mbb_origin', true) === 'markdown_import'
+    ) {
+        return true;
+    }
+    return is_string($post->post_content ?? null) &&
+        mbb_content_needs_presentation($post->post_content);
+}
+
+function mbb_page_needs_presentation(): bool
+{
+    $needed = false;
+    $posts = [];
+    global $wp_query;
+    if (isset($wp_query) && is_object($wp_query)) {
+        foreach ($wp_query->posts ?? [] as $post) {
+            if (is_object($post)) {
+                $posts[] = $post;
+            }
+        }
+        foreach ($wp_query->comments ?? [] as $comment) {
+            if (
+                is_object($comment) &&
+                is_string($comment->comment_content ?? null) &&
+                mbb_content_needs_presentation($comment->comment_content)
+            ) {
+                $needed = true;
+                break;
+            }
+        }
+    }
+    if (isset($GLOBALS['post']) && is_object($GLOBALS['post'])) {
+        $posts[] = $GLOBALS['post'];
+    }
+    if (function_exists('get_queried_object')) {
+        $queried = get_queried_object();
+        if (is_object($queried) && isset($queried->post_content)) {
+            $posts[] = $queried;
+        }
+    }
+    if (
+        !$needed &&
+        function_exists('is_singular') &&
+        is_singular() &&
+        function_exists('get_queried_object_id') &&
+        function_exists('get_post_meta') &&
+        get_post_meta((int) get_queried_object_id(), '_mbb_origin', true) === 'markdown_import'
+    ) {
+        $needed = true;
+    }
+    if (!$needed) {
+        foreach ($posts as $post) {
+            if (mbb_post_needs_presentation($post)) {
+                $needed = true;
+                break;
+            }
+        }
+    }
+    if (function_exists('apply_filters')) {
+        $needed = (bool) apply_filters('markbridge_enqueue_presentation_loader', $needed);
+    }
+    return $needed;
+}
+
+function mbb_enqueue_presentation_loader(): void
+{
+    if (is_admin() || wp_script_is('mbb-presentation-loader', 'enqueued')) {
+        return;
+    }
+    $preferences = mbb_display_preferences();
+    $base = plugins_url('vendor/', __FILE__);
+    $scripts = [
+        $base . 'prism/components/prism-core.min.js',
+        $base . 'prism/plugins/toolbar/prism-toolbar.min.js',
+    ];
+    $styles = [
+        $base . 'prism/themes/prism-solarizedlight.css',
+        $base . 'prism/plugins/toolbar/prism-toolbar.css',
+        plugins_url(mbb_asset('code-display.css'), __FILE__),
+    ];
+    if ($preferences['code_line_numbers']) {
+        $scripts[] = $base . 'prism/plugins/line-numbers/prism-line-numbers.min.js';
+        $styles[] = $base . 'prism/plugins/line-numbers/prism-line-numbers.css';
+    }
+    $scripts[] = $base . 'prism/plugins/show-language/prism-show-language.min.js';
+    if ($preferences['code_copy']) {
+        $scripts[] = $base . 'clipboard/clipboard.min.js';
+        $scripts[] = $base . 'prism/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js';
+    }
+    $scripts[] = $base . 'prism/plugins/autoloader/prism-autoloader.min.js';
+    wp_enqueue_script(
+        'mbb-presentation-loader',
+        plugins_url(mbb_asset('presentation-loader.js'), __FILE__),
+        [],
+        substr(hash_file('sha256', __DIR__ . '/presentation-loader.js'), 0, 12),
+        true,
+    );
+    wp_add_inline_script(
+        'mbb-presentation-loader',
+        'window.MBBComponents=' .
+            mbb_component_json(
+                mbb_component_page_providers(),
+                JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT,
+            ) .
+            ';',
+        'before',
+    );
+    wp_add_inline_script(
+        'mbb-presentation-loader',
+        'window.MBB_PRESENTATION=' .
+            wp_json_encode([
+                'codeScripts' => $scripts,
+                'codeStyles' => $styles,
+                'languages' => $base . 'prism/components/',
+                'codeLanguages' => mbb_code_languages(),
+                'lineNumbers' => $preferences['code_line_numbers'],
+                'lineNumberStyle' => $preferences['code_line_numbers']
+                    ? mbb_code_line_number_css()
+                    : '',
+                'emoji' => plugins_url(mbb_asset('emoji.js'), __FILE__),
+                'images' => mbb_emoji_config(),
+                'footnotes' => plugins_url(mbb_asset('footnotes.css'), __FILE__),
+                'diagnosticsScript' => plugins_url(mbb_asset('diagnostics.js'), __FILE__),
+                'diagnosticsStyle' => plugins_url(mbb_asset('diagnostics.css'), __FILE__),
+                'diagnosticsConfig' => function_exists('mbb_diagnostics_configuration')
+                    ? mbb_diagnostics_configuration()
+                    : ['canCopy' => false],
+                'componentScript' => plugins_url(mbb_asset('components.js'), __FILE__),
+                'teachingScript' => plugins_url(mbb_asset('teaching.js'), __FILE__),
+                'teachingStyle' => plugins_url(mbb_asset('teaching.css'), __FILE__),
+                'diagramStyle' => plugins_url(mbb_asset('reader-diagrams.css'), __FILE__),
+            ]) .
+            ';',
+        'before',
+    );
+    wp_add_inline_script('mbb-presentation-loader', 'window.MBB_COMPONENTS_READER=true;', 'before');
+}
+
 function mbb_detect_presentation($html)
 {
     if (is_admin() || !is_string($html)) {
         return $html;
     }
+    $detected = false;
     // Inspect real markup; formulas are pre/code too, but do not need Prism.
     $without_math = preg_replace(
         '~<pre\b[^>]*class=["\'][^"\']*\bwp-block-mbb-math\b[^"\']*["\'][^>]*>[\s\S]*?</pre\s*>~i',
@@ -154,6 +334,7 @@ function mbb_detect_presentation($html)
     );
     if (preg_match('~<pre\b[^>]*>\s*<code\b~i', $without_math)) {
         mbb_enqueue_code_assets();
+        $detected = true;
     }
     if (
         preg_match(
@@ -162,10 +343,15 @@ function mbb_detect_presentation($html)
         )
     ) {
         mbb_enqueue_footnote_assets();
+        $detected = true;
     }
     $text = preg_replace('~<(pre|code|script|style|textarea)\b[^>]*>[\s\S]*?</\1\s*>~i', '', $html);
     if (preg_match('/:[a-zA-Z0-9_+\-]+:/', strip_tags($text))) {
         mbb_enqueue_emoji_assets();
+        $detected = true;
+    }
+    if ($detected || mbb_markup_needs_presentation($html)) {
+        mbb_enqueue_presentation_loader();
     }
     return $html;
 }
@@ -176,77 +362,9 @@ add_filter('comment_text', 'mbb_detect_presentation', 99);
 add_action(
     'wp_enqueue_scripts',
     function () {
-        $preferences = mbb_display_preferences();
-        $base = plugins_url('vendor/', __FILE__);
-        $scripts = [
-            $base . 'prism/components/prism-core.min.js',
-            $base . 'prism/plugins/toolbar/prism-toolbar.min.js',
-        ];
-        $styles = [
-            $base . 'prism/themes/prism-solarizedlight.css',
-            $base . 'prism/plugins/toolbar/prism-toolbar.css',
-            plugins_url(mbb_asset('code-display.css'), __FILE__),
-        ];
-        if ($preferences['code_line_numbers']) {
-            $scripts[] = $base . 'prism/plugins/line-numbers/prism-line-numbers.min.js';
-            $styles[] = $base . 'prism/plugins/line-numbers/prism-line-numbers.css';
+        if (mbb_page_needs_presentation()) {
+            mbb_enqueue_presentation_loader();
         }
-        $scripts[] = $base . 'prism/plugins/show-language/prism-show-language.min.js';
-        if ($preferences['code_copy']) {
-            $scripts[] = $base . 'clipboard/clipboard.min.js';
-            $scripts[] = $base . 'prism/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js';
-        }
-        $scripts[] = $base . 'prism/plugins/autoloader/prism-autoloader.min.js';
-        wp_enqueue_script(
-            'mbb-presentation-loader',
-            plugins_url(mbb_asset('presentation-loader.js'), __FILE__),
-            [],
-            substr(hash_file('sha256', __DIR__ . '/presentation-loader.js'), 0, 12),
-            true,
-        );
-        wp_add_inline_script(
-            'mbb-presentation-loader',
-            'window.MBBComponents=' .
-                mbb_component_json(
-                    mbb_component_page_providers(),
-                    JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT,
-                ) .
-                ';',
-            'before',
-        );
-        wp_add_inline_script(
-            'mbb-presentation-loader',
-            'window.MBB_PRESENTATION=' .
-                wp_json_encode([
-                    'codeScripts' => $scripts,
-                    'codeStyles' => $styles,
-                    'languages' => $base . 'prism/components/',
-                    'codeLanguages' => mbb_code_languages(),
-                    'lineNumbers' => $preferences['code_line_numbers'],
-                    'lineNumberStyle' => $preferences['code_line_numbers']
-                        ? mbb_code_line_number_css()
-                        : '',
-                    'emoji' => plugins_url(mbb_asset('emoji.js'), __FILE__),
-                    'images' => mbb_emoji_config(),
-                    'footnotes' => plugins_url(mbb_asset('footnotes.css'), __FILE__),
-                    'diagnosticsScript' => plugins_url(mbb_asset('diagnostics.js'), __FILE__),
-                    'diagnosticsStyle' => plugins_url(mbb_asset('diagnostics.css'), __FILE__),
-                    'diagnosticsConfig' => function_exists('mbb_diagnostics_configuration')
-                        ? mbb_diagnostics_configuration()
-                        : ['canCopy' => false],
-                    'componentScript' => plugins_url(mbb_asset('components.js'), __FILE__),
-                    'teachingScript' => plugins_url(mbb_asset('teaching.js'), __FILE__),
-                    'teachingStyle' => plugins_url(mbb_asset('teaching.css'), __FILE__),
-                    'diagramStyle' => plugins_url(mbb_asset('reader-diagrams.css'), __FILE__),
-                ]) .
-                ';',
-            'before',
-        );
-        wp_add_inline_script(
-            'mbb-presentation-loader',
-            'window.MBB_COMPONENTS_READER=true;',
-            'before',
-        );
         // Archive and query-loop posts are all considered, not only the singular ID.
         global $wp_query;
         foreach ($wp_query->posts ?? [] as $post) {
