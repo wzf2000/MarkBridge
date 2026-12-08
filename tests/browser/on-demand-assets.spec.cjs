@@ -76,6 +76,46 @@ test('plain and math pages skip heavy resources, later comments/code/footnotes l
   await expect(page.locator('script[src*="prism-core"]')).toHaveCount(1);
   expect(failures).toEqual([]);
 });
+for (const moveFocus of [false, true]) {
+  const destination = moveFocus ? 'another control' : 'the code block';
+  test(`late highlighting keeps horizontal position with focus on ${destination}`, async ({
+    page,
+  }) => {
+    await openEmpty(page);
+    let release;
+    const pending = new Promise((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/prism-core.min.js*', async (route) => {
+      await pending;
+      await route.continue();
+    });
+    const pre = page.locator('#long-code').locator('..');
+    try {
+      await Promise.all([
+        page.waitForRequest('**/prism-core.min.js*'),
+        page.evaluate(() => {
+          const article = document.createElement('article');
+          article.innerHTML =
+            '<pre class="wp-block-mbb-code" style="max-width:280px;overflow:auto"><code id="long-code" class="language-javascript"></code></pre><button id="after-code">Next</button>';
+          article.querySelector('code').textContent = 'const value = 100; '.repeat(80);
+          document.body.append(article);
+        }),
+      ]);
+      await expect(pre).toHaveAttribute('tabindex', '0');
+      await pre.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(() => pre.evaluate((node) => node.scrollLeft)).toBe(40);
+      if (moveFocus) await page.locator('#after-code').focus();
+    } finally {
+      release();
+    }
+    await expect(page.locator('.code-toolbar #long-code')).toHaveCount(1);
+    await expect(moveFocus ? page.locator('#after-code') : pre).toBeFocused();
+    await expect.poll(() => pre.evaluate((node) => node.scrollLeft)).toBe(40);
+  });
+}
+
 test('dynamic code keeps disabled copy and line-number preferences', async ({ page }) => {
   await openEmpty(page, 'empty-disabled');
   await page.evaluate(() => {

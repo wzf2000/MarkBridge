@@ -358,6 +358,36 @@ function mbb_component_domain_valid(
         return false;
     }
 }
+// Check the likely plugin first, but keep looking for linked plugin directories.
+// This is a membership check. Resource groups still use the first root in directory order.
+function mbb_component_in_plugin_directory(string $candidate): bool
+{
+    $entries = scandir(WP_PLUGIN_DIR, SCANDIR_SORT_NONE) ?: [];
+    $root = realpath(WP_PLUGIN_DIR);
+    if ($root && str_starts_with($candidate, $root . DIRECTORY_SEPARATOR)) {
+        $relative = substr($candidate, strlen($root) + 1);
+        $name = explode(DIRECTORY_SEPARATOR, $relative, 2)[0];
+        $index = array_search($name, $entries, true);
+        if ($index !== false) {
+            [$entries[0], $entries[$index]] = [$entries[$index], $entries[0]];
+        }
+    }
+    $candidate = wp_normalize_path($candidate);
+    foreach ($entries as $entry) {
+        if ($entry === '.' || $entry === '..') {
+            continue;
+        }
+        $directory = realpath(WP_PLUGIN_DIR . '/' . $entry);
+        if (
+            $directory &&
+            is_dir($directory) &&
+            str_starts_with($candidate, wp_normalize_path($directory) . '/')
+        ) {
+            return true;
+        }
+    }
+    return false;
+}
 function mbb_component_register_checked(
     string $id,
     array $provider,
@@ -459,23 +489,8 @@ function mbb_component_register_checked(
     $file = $provider['resource']['file'] ?? '';
     $path = is_string($file) ? realpath($file) : false;
     $parent = is_string($file) ? realpath(dirname($file)) : false;
-    $inside = false;
-    foreach (scandir(WP_PLUGIN_DIR) ?: [] as $entry) {
-        if ($entry === '.' || $entry === '..') {
-            continue;
-        }
-        $directory = realpath(WP_PLUGIN_DIR . '/' . $entry);
-        $candidate = $path ?: ($parent ? $parent . '/' . basename($file) : false);
-        if (
-            $directory &&
-            is_dir($directory) &&
-            $candidate &&
-            str_starts_with(wp_normalize_path($candidate), wp_normalize_path($directory) . '/')
-        ) {
-            $inside = true;
-            break;
-        }
-    }
+    $candidate = $path ?: ($parent ? $parent . '/' . basename($file) : false);
+    $inside = $candidate && mbb_component_in_plugin_directory($candidate);
     if (
         !$inside ||
         !preg_match('/\.html(?:\.txt)?$/D', $file) ||
