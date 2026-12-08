@@ -392,7 +392,7 @@ function mbb_component_register_checked(
     ];
     if (
         (!$resolved &&
-            (count($registry) >= 32 ||
+            (count($registry) >= 64 ||
                 !mbb_component_index_room($id, $provider['version'] ?? ''))) ||
         array_diff(array_keys($provider), [
             ...$fields,
@@ -525,19 +525,26 @@ function mbb_component_register_checked(
                 ? 'resource-unavailable'
                 : (filesize($path) > $provider['budgets']['resourceBytes']
                     ? 'resource-limit'
-                    : (hash_equals($provider['resource']['sha256'], hash_file('sha256', $path))
+                    : (hash_equals(
+                        $provider['resource']['sha256'],
+                        mbb_component_bootstrap_sha256(
+                            $path,
+                            $provider['budgets']['resourceBytes'],
+                        ),
+                    )
                         ? 'available'
                         : 'resource-integrity'))));
     if ($resolved) {
         return $provider;
     }
-    if (!mbb_component_index_definition_fits($provider)) {
+    if (!mbb_component_index_definition_fits($provider, $fingerprint)) {
         return mbb_component_reject($id, 'catalog-limit');
     }
     $GLOBALS['mbb_component_defaults'][$id] ??= $provider['version'];
     $GLOBALS['mbb_components'][
         isset($registry[$id]) ? $id . '@' . $provider['version'] : $id
     ] = $provider;
+    mbb_component_remember_admitted_pin($provider, $fingerprint);
     return true;
 }
 add_action(

@@ -48,6 +48,7 @@ function esc_html($text)
     return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
 }
 require dirname(__DIR__) . '/plugin/components.php';
+require __DIR__ . '/component-resource-digests.php';
 function registry_assert($ok, $message)
 {
     if (!$ok) {
@@ -130,6 +131,23 @@ try {
             mbb_component_public(mbb_component_registry()['fixture']),
         ),
         'Legacy DTO gained an optional field',
+    );
+    $beforeDefaultChange = mbb_component_index_entries();
+    $definition = mbb_component_registry()['fixture'];
+    $definition['defaults']->n = 4;
+    $afterDefaultChange = mbb_component_index_entries();
+    registry_assert(
+        $afterDefaultChange['fixture@0.1.0']['fingerprint'] !==
+            $beforeDefaultChange['fixture@0.1.0']['fingerprint'] &&
+            $afterDefaultChange['fixture@0.1.0']['fingerprint'] ===
+                markbridge_teaching_component_fingerprint('fixture', $definition) &&
+            $afterDefaultChange['fixture@0.2.0'] === $beforeDefaultChange['fixture@0.2.0'],
+        'Updating one registered default must refresh its own catalog fingerprint',
+    );
+    $definition['defaults']->n = 3;
+    registry_assert(
+        mbb_component_index_entries() === $beforeDefaultChange,
+        'Restoring the registered default must restore the original catalog',
     );
     foreach ([true, false] as $flag) {
         $localeProvider = $provider;
@@ -573,7 +591,7 @@ try {
         count(mbb_component_available()) < count(mbb_component_registry()),
         'Unavailable providers entered author menu',
     );
-    while (count(mbb_component_registry()) < 32) {
+    while (count(mbb_component_registry()) < 64) {
         registry_assert(
             markbridge_register_teaching_component(
                 'capacity-' . count(mbb_component_registry()),
@@ -582,9 +600,15 @@ try {
             'Provider capacity setup failed',
         );
     }
+    $fullRegistry = mbb_component_registry();
     registry_assert(
         !markbridge_register_teaching_component('capacity-overflow', $provider),
         'Provider registry was unbounded',
+    );
+    registry_assert(
+        mbb_component_registry() === $fullRegistry &&
+            end($GLOBALS['mbb_component_rejections'])['reason'] === 'invalid-registration',
+        'Overflow changed registered providers or lost its rejection reason',
     );
     echo "Registry closed schemas, strong types, bounded local resources, conflicts and registration failure recovery passed.\n";
 } finally {

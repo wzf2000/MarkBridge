@@ -3,7 +3,7 @@ Tags: markdown, blocks, editor, mathjax, revisions
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 3.12.3
+Stable tag: 3.12.7
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -28,6 +28,29 @@ Private paired candidate backups for existing managed articles are stored in non
 3. Import a test Markdown draft, preview, save and reopen. Existing Node installations should review the upgrade guide before changing their backend.
 
 == Changelog ==
+
+= 3.12.7 =
+* Reduce repeated work during teaching-component registration. Changed definitions refresh their fingerprints. Bounded reads and SHA-256 verify served resources.
+
+= 3.12.7-rc.3 =
+* Reduce component registration work on page and REST requests. Reading a changed definition refreshes its fingerprint.
+
+= 3.12.7-rc.2 =
+* Restore the native editor test on the 3.12 maintenance branch. Both editor tests use the same metadata fixture.
+
+= 3.12.7-rc.1 =
+* Use OpenSSL when available to verify larger component resources. Bound bootstrap reads and check the bytes at registration and delivery.
+
+= 3.12.6 =
+* Preserve exact component comment bytes when WordPress rewrites decimal parameters into exponent notation during editor reads. Unchanged articles can open document review; genuine hook changes, permissions and stored content remain intact.
+
+= 3.12.5 =
+* Author previews include trusted static component projections from the current candidate, including replay titles and step explanations, while preserving math, authored content and reference permissions.
+* Read-only file sources support review capture and candidate previews with binding, paired-source and concurrent-change checks.
+* Read-only candidates cannot be applied. A separate apply validation checks write authority before and after conversion; source saving and merge confirmation retain their write requirements.
+
+= 3.12.4 =
+* Raise the bounded eager provider capacity to 64 so installed extension combinations retain legacy replay and sorting components. Article, schema and execution limits are unchanged.
 
 = 3.12.3 =
 * Add compact mobile stage controls and math references with matching inline/block layout.

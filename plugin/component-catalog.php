@@ -123,6 +123,47 @@ function mbb_component_valid_purposes(mixed $purposes): bool
             ),
         ) === count($purposes);
 }
+/** Remember only accepted, detached plain definitions for this PHP request. */
+function mbb_component_pin_inputs(array $provider): ?array
+{
+    if (!isset($provider['defaults']) || get_debug_type($provider['defaults']) !== 'stdClass') {
+        return null;
+    }
+    $provider['defaults'] = get_object_vars($provider['defaults']);
+    return $provider;
+}
+function mbb_component_remember_admitted_pin(array $provider, string $fingerprint): void
+{
+    $inputs = mbb_component_pin_inputs($provider);
+    if ($inputs === null) {
+        return;
+    }
+    $plain = true;
+    array_walk_recursive($inputs, static function ($value) use (&$plain) {
+        if (!is_null($value) && !is_scalar($value)) {
+            $plain = false;
+        }
+    });
+    if (!$plain) {
+        return;
+    }
+    // A detached snapshot keeps the fast path honest if a consumer mutates a returned defaults object.
+    $raw = mbb_component_json($inputs, JSON_PRESERVE_ZERO_FRACTION);
+    $snapshot = is_string($raw) ? json_decode($raw, true) : null;
+    if ($snapshot === $inputs) {
+        $key = $provider['id'] . '@' . $provider['version'];
+        $GLOBALS['mbb_component_admitted_pins'][$key] = [$snapshot, $fingerprint];
+    }
+}
+function mbb_component_admitted_fingerprint(array $provider): string
+{
+    $key = $provider['id'] . '@' . $provider['version'];
+    $record = $GLOBALS['mbb_component_admitted_pins'][$key] ?? null;
+    if ($record !== null && $record[0] === mbb_component_pin_inputs($provider)) {
+        return $record[1];
+    }
+    return markbridge_teaching_component_fingerprint($provider['id'], $provider);
+}
 function mbb_component_index_entries(): array
 {
     $entries = [];
@@ -131,7 +172,7 @@ function mbb_component_index_entries(): array
             'id' => $p['id'],
             'version' => $p['version'],
             'title' => $p['title'],
-            'fingerprint' => markbridge_teaching_component_fingerprint($p['id'], $p),
+            'fingerprint' => mbb_component_admitted_fingerprint($p),
             'status' => $p['status'],
             'purposes' => mbb_component_purposes($p),
             'purposeUnknown' => mbb_component_purpose_unknown($p),
@@ -189,9 +230,22 @@ function mbb_component_catalog_entries(): array
     unset($entry);
     return mbb_component_index_bytes($display) <= 131072 ? $display : $entries;
 }
+function mbb_component_ids_by_version_key(): array
+{
+    $ids = [];
+    foreach (mbb_component_registry() as $provider) {
+        $ids[$provider['id'] . '@' . $provider['version']] = $provider['id'];
+    }
+    foreach ($GLOBALS['mbb_component_indexes'] ?? [] as $id => $index) {
+        foreach ($index['versions'] as $version) {
+            $ids[$id . '@' . $version['version']] = $id;
+        }
+    }
+    return $ids;
+}
 function mbb_component_index_has(string $id, string $version): bool
 {
-    return isset(mbb_component_index_entries()[$id . '@' . $version]);
+    return isset(mbb_component_ids_by_version_key()[$id . '@' . $version]);
 }
 function mbb_component_index_bytes(
     array $entries,
@@ -211,12 +265,12 @@ function mbb_component_index_bytes(
 }
 function mbb_component_index_room(string $id, mixed $version): bool
 {
-    $entries = mbb_component_index_entries();
-    $entries[$id . '@' . (is_string($version) ? $version : '')] = ['id' => $id];
-    $counts = array_count_values(array_column($entries, 'id'));
-    return count($entries) <= 256 && count($counts) <= 64 && max($counts) <= 64;
+    $ids = mbb_component_ids_by_version_key();
+    $ids[$id . '@' . (is_string($version) ? $version : '')] = $id;
+    $counts = array_count_values($ids);
+    return count($ids) <= 256 && count($counts) <= 64 && max($counts) <= 64;
 }
-function mbb_component_index_definition_fits(array $p): bool
+function mbb_component_index_definition_fits(array $p, ?string &$fingerprint = null): bool
 {
     $entries = mbb_component_index_entries();
     $entries[$p['id'] . '@' . $p['version']] = [
@@ -228,7 +282,7 @@ function mbb_component_index_definition_fits(array $p): bool
         'purposeUnknown' => mbb_component_purpose_unknown($p),
         ...isset($p['authoringGroup']) ? ['authoringGroup' => $p['authoringGroup']] : [],
         ...isset($p['activityVersion']) ? ['activityVersion' => $p['activityVersion']] : [],
-        'fingerprint' => markbridge_teaching_component_fingerprint($p['id'], $p),
+        'fingerprint' => ($fingerprint = markbridge_teaching_component_fingerprint($p['id'], $p)),
     ];
     return mbb_component_index_bytes(
         $entries,
@@ -347,7 +401,12 @@ function mbb_component_recheck(array $provider): array
         $provider['status'] = 'resource-unavailable';
     } elseif (filesize($file) > $provider['budgets']['resourceBytes']) {
         $provider['status'] = 'resource-limit';
-    } elseif (!hash_equals($provider['resource']['sha256'], (string) hash_file('sha256', $file))) {
+    } elseif (
+        !hash_equals(
+            $provider['resource']['sha256'],
+            (string) mbb_component_bootstrap_sha256($file, $provider['budgets']['resourceBytes']),
+        )
+    ) {
         $provider['status'] = 'resource-integrity';
     }
     if (($provider['protocolVersion'] ?? null) === 2 && $provider['status'] === 'available') {
