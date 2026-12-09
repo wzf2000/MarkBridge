@@ -3,7 +3,7 @@ Tags: markdown, blocks, editor, mathjax, revisions
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 3.13.0-rc.11
+Stable tag: 3.13.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -28,6 +28,13 @@ Private paired candidate backups for existing managed articles are stored in non
 3. Import a test Markdown draft, preview, save and reopen. Existing Node installations should review the upgrade guide before changing their backend.
 
 == Changelog ==
+
+= 3.13.0 =
+* Support HTML tables with captions, tfoot totals, rowspan/colspan cells, and scoped headings across Markdown and WordPress blocks.
+* Support validated Presentation MathML for two-line aligned equations and native editor candidate application with title and excerpt review.
+* Match server-generated collection download formats and lock format switching while requests are in flight; skip isolated/cross-origin frames during inline math scans.
+* Reuse bounded request-only pair validation for controlled maps, accelerate teaching component registration and OpenSSL SHA-256 verification, reuse nested teaching defaults, preserve code block scroll and focus while highlighting loads, and check matching plugin directories first.
+* Split the frontend i18n catalog for reader pages and gate presentation loader scripts on non-MarkBridge pages.
 
 = 3.13.0-rc.11 =
 * Verify bounded teaching component bootstraps and resource groups with OpenSSL SHA-256 when available, with PHP's native digest as a fallback. Each check reads the current asset and enforces the bootstrap byte limit while reading.
