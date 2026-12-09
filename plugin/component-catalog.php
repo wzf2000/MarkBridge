@@ -123,62 +123,98 @@ function mbb_component_valid_purposes(mixed $purposes): bool
             ),
         ) === count($purposes);
 }
-/** Remember only accepted, detached plain definitions for this PHP request. */
-function mbb_component_pin_inputs(array $provider): ?array
+/** Defaults may contain mutable objects inside lists. Compare against a detached JSON tree. */
+function mbb_component_same_defaults(mixed $current, mixed $saved): bool
 {
-    if (!isset($provider['defaults']) || get_debug_type($provider['defaults']) !== 'stdClass') {
-        return null;
+    if ($saved instanceof stdClass) {
+        if (get_debug_type($current) !== 'stdClass') {
+            return false;
+        }
+        $current = get_object_vars($current);
+        $saved = get_object_vars($saved);
+    } elseif (!is_array($saved)) {
+        // The portable definition distinguishes negative zero from positive zero.
+        return $current === $saved && (!is_float($saved) || (string) $current === (string) $saved);
     }
-    $provider['defaults'] = get_object_vars($provider['defaults']);
-    return $provider;
+    if (!is_array($current) || array_keys($current) !== array_keys($saved)) {
+        return false;
+    }
+    foreach ($saved as $key => $value) {
+        if (!mbb_component_same_defaults($current[$key], $value)) {
+            return false;
+        }
+    }
+    return true;
 }
 function mbb_component_remember_admitted_pin(array $provider, string $fingerprint): void
 {
-    $inputs = mbb_component_pin_inputs($provider);
-    if ($inputs === null) {
-        return;
-    }
+    $defaults = $provider['defaults'];
+    unset($provider['defaults']);
+    // The remaining fields use strict array equality. It cannot distinguish
+    // signed floating zeros, and an object could change through a shared reference.
     $plain = true;
-    array_walk_recursive($inputs, static function ($value) use (&$plain) {
-        if (!is_null($value) && !is_scalar($value)) {
+    array_walk_recursive($provider, static function ($value) use (&$plain) {
+        if ((!is_null($value) && !is_scalar($value)) || $value === 0.0) {
             $plain = false;
         }
     });
     if (!$plain) {
         return;
     }
-    // A detached snapshot keeps the fast path honest if a consumer mutates a returned defaults object.
-    $raw = mbb_component_json($inputs, JSON_PRESERVE_ZERO_FRACTION);
+    $raw = mbb_component_json($provider, JSON_PRESERVE_ZERO_FRACTION);
     $snapshot = is_string($raw) ? json_decode($raw, true) : null;
-    if ($snapshot === $inputs) {
+    if ($snapshot !== $provider) {
+        return;
+    }
+    $raw = mbb_component_json($defaults, JSON_PRESERVE_ZERO_FRACTION);
+    $saved = is_string($raw) ? json_decode($raw) : null;
+    if ($saved instanceof stdClass) {
         $key = $provider['id'] . '@' . $provider['version'];
-        $GLOBALS['mbb_component_admitted_pins'][$key] = [$snapshot, $fingerprint];
+        $GLOBALS['mbb_component_admitted_pins'][$key] = [
+            'definition' => $snapshot,
+            'defaults' => $saved,
+            'fingerprint' => $fingerprint,
+        ];
     }
 }
 function mbb_component_admitted_fingerprint(array $provider): string
 {
     $key = $provider['id'] . '@' . $provider['version'];
     $record = $GLOBALS['mbb_component_admitted_pins'][$key] ?? null;
-    if ($record !== null && $record[0] === mbb_component_pin_inputs($provider)) {
-        return $record[1];
+    if ($record !== null) {
+        $definition = $provider;
+        unset($definition['defaults']);
+        if (
+            $record['definition'] === $definition &&
+            mbb_component_same_defaults($provider['defaults'] ?? null, $record['defaults'])
+        ) {
+            return $record['fingerprint'];
+        }
     }
     return markbridge_teaching_component_fingerprint($provider['id'], $provider);
+}
+function mbb_component_index_entry(array $p, string $fingerprint): array
+{
+    return [
+        'id' => $p['id'],
+        'version' => $p['version'],
+        'title' => $p['title'],
+        'fingerprint' => $fingerprint,
+        'status' => $p['status'],
+        'purposes' => mbb_component_purposes($p),
+        'purposeUnknown' => mbb_component_purpose_unknown($p),
+        ...isset($p['authoringGroup']) ? ['authoringGroup' => $p['authoringGroup']] : [],
+        ...isset($p['activityVersion']) ? ['activityVersion' => $p['activityVersion']] : [],
+    ];
 }
 function mbb_component_index_entries(): array
 {
     $entries = [];
     foreach (mbb_component_registry() as $p) {
-        $entries[$p['id'] . '@' . $p['version']] = [
-            'id' => $p['id'],
-            'version' => $p['version'],
-            'title' => $p['title'],
-            'fingerprint' => mbb_component_admitted_fingerprint($p),
-            'status' => $p['status'],
-            'purposes' => mbb_component_purposes($p),
-            'purposeUnknown' => mbb_component_purpose_unknown($p),
-            ...isset($p['authoringGroup']) ? ['authoringGroup' => $p['authoringGroup']] : [],
-            ...isset($p['activityVersion']) ? ['activityVersion' => $p['activityVersion']] : [],
-        ];
+        $entries[$p['id'] . '@' . $p['version']] = mbb_component_index_entry(
+            $p,
+            mbb_component_admitted_fingerprint($p),
+        );
     }
     foreach ($GLOBALS['mbb_component_indexes'] ?? [] as $id => $index) {
         foreach ($index['versions'] as $v) {
@@ -273,17 +309,8 @@ function mbb_component_index_room(string $id, mixed $version): bool
 function mbb_component_index_definition_fits(array $p, ?string &$fingerprint = null): bool
 {
     $entries = mbb_component_index_entries();
-    $entries[$p['id'] . '@' . $p['version']] = [
-        'id' => $p['id'],
-        'version' => $p['version'],
-        'title' => $p['title'],
-        'status' => $p['status'],
-        'purposes' => mbb_component_purposes($p),
-        'purposeUnknown' => mbb_component_purpose_unknown($p),
-        ...isset($p['authoringGroup']) ? ['authoringGroup' => $p['authoringGroup']] : [],
-        ...isset($p['activityVersion']) ? ['activityVersion' => $p['activityVersion']] : [],
-        'fingerprint' => ($fingerprint = markbridge_teaching_component_fingerprint($p['id'], $p)),
-    ];
+    $fingerprint = markbridge_teaching_component_fingerprint($p['id'], $p);
+    $entries[$p['id'] . '@' . $p['version']] = mbb_component_index_entry($p, $fingerprint);
     return mbb_component_index_bytes(
         $entries,
         null,

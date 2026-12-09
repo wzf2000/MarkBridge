@@ -2,6 +2,7 @@
 // Execute only the public asset registration callback with isolated WordPress stubs.
 define('ABSPATH', __DIR__);
 $actions = [];
+$filters = [];
 $styles = [];
 $inline = [];
 $scripts = [];
@@ -10,7 +11,17 @@ function add_action($name, $callback, $priority = 10)
 {
     $GLOBALS['actions'][$name][] = $callback;
 }
-function add_filter($name, $callback, $priority = 10) {}
+function add_filter($name, $callback, $priority = 10)
+{
+    $GLOBALS['filters'][$name][] = $callback;
+}
+function apply_filters($name, $value, ...$args)
+{
+    foreach ($GLOBALS['filters'][$name] ?? [] as $callback) {
+        $value = $callback($value, ...$args);
+    }
+    return $value;
+}
 function remove_filter($name, $callback, $priority = 10) {}
 function plugins_url($path, $file)
 {
@@ -111,11 +122,18 @@ if (($GLOBALS['argv'][1] ?? '') === 'empty-component') {
     ];
 }
 require $plugin . '/presentation.php';
+// Dynamic-insertion fixtures opt in to the presentation loader on an initially empty page.
+if (in_array($GLOBALS['argv'][1] ?? '', ['empty', 'empty-disabled'], true)) {
+    add_filter('markbridge_enqueue_presentation_loader', static fn() => true);
+}
 foreach ($actions['wp_enqueue_scripts'] as $callback) {
     $callback();
 }
-// Match the ordinary code/emoji fixture; dynamic-only tests remove its heavy assets.
-if (!str_starts_with($GLOBALS['argv'][1] ?? '', 'empty')) {
+// Match the ordinary code/emoji fixture; dynamic-only and plain tests skip eager heavy assets.
+if (
+    !str_starts_with($GLOBALS['argv'][1] ?? '', 'empty') &&
+    ($GLOBALS['argv'][1] ?? '') !== 'plain'
+) {
     mbb_detect_presentation(
         '<pre><code class="language-javascript">const n=1;</code></pre><p>:smile:</p>',
     );

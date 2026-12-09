@@ -1,5 +1,39 @@
 # 当前验证范围
 
+## 3.13.0-rc.11 组件资源的现场 SHA-256 校验
+
+`tests/component-registry.php` 同时运行 `tests/component-resource-digests.php`。该入口覆盖二进制及空内容、4 KiB 分界、512 KiB 启动文件、原文件替换、字节超限和部分读取后出错。使用 PHP 的 `-d disable_functions=openssl_digest` 可复验原生散列路径。帧与资源组的端点及读取后复核沿用 `tests/component-frame.php` 的契约。
+
+## 3.13.0-rc.10 组件登记与指纹
+
+在 Mac 的原生 WordPress 隔离站，对照 rc.9 验证了注册顺序、目录字节预算、重复定义、角色可见性、按需解析及实例读取。合成提供方覆盖字符串与整数互换、浮点值、嵌套对象原地修改、数组替换与还原。原生组件契约入口为 `tests/component-registry.php`、`tests/component-catalog.php`、`tests/component-frame.php` 和 `tests/component-instances.php`。
+
+## 3.13.0-rc.9：受控地图的请求内配对核验
+
+`tests/references-cache.php` 用显式合成 WordPress 与转换权威调用实际 snapshot：32／64 个文档两遍仅各转换一次；轻量调用仅保留至多 64 个 SHA-256 成功键，普通调用仍返回完整文档且全文缓存至多 32 项。覆盖容量边界命中、FIFO 淘汰、完整文档回读、站点／docId／adapter／backend／runtime 变化、双正文变化、当前标题／作者／token、口令／编辑权限／撤回、转换错误不缓存及转换后的权限复核。此模型不加载真实数据库或 Node worker；真实 WordPress 计数与组合验收须独立执行。
+
+原生关系图、v3 与知识地图隐私回归通过，保留两遍目标解析、当前登记代际与最终权限检查。构建、版本／PHP 语法／发行源检查通过；浏览器资源、kernel、数学资源与历史资源登记均无差异，本轮没有新增浏览器资源契约。
+
+## 3.13.0-rc.8：服务端文集下载格式
+
+`tests/collections-downloads.cjs` 执行实际文集界面的普通保存配置、准备、确认与下载流程，在英文和中文下覆盖 PDF、归档 PDF、EPUB、HTML、ZIP、历史快照及旧响应元数据，以及未带 output 描述的网页书客户端和带 output 描述的 EPUB 客户端。检查按钮、说明、文件名和原作业下载路径；HTTP 与文档实物为合成替代，不冒称整站渲染或权限验收。
+
+## 3.13.0-rc.7：文集读取与格式选择
+
+`tests/collections-ui-races.cjs` 执行实际文集界面并延迟 HTTP 响应，覆盖加载已有文集期间的格式禁用、已排队变更事件保护、加载完成后准备快照、空闲格式切换取消旧快照，以及正文配置变更后清理迟到的快照。模型测试不替代 WordPress 权限及真实浏览器发行验收。
+
+## 3.13.0-rc.6：隔离预览与同源编辑画布
+
+独立 WebKit 和 Chromium 使用维护源中实际的安装、扫描、加载回调与公式绘制函数，覆盖带混合大小写同源许可的 sandbox、srcdoc、带查询和片段的 about:blank，以及 srcdoc 内的同源 HTTP 子画布。允许的画布均生成公式预览；无同源许可的预览、明确跨源地址和加载时改为隔离预览的画布均未读取 contentDocument，未产生 pageerror。测试仅以固定合成数学响应代替 MathJax 服务，不代替完整 WordPress 编辑和保存验收。既有 iframe 隔离、正文和保存流程没有更改。跨源重定向的最终来源不能从声明地址提前判断，仍保留访问异常保护。
+
+在包根通过 `./dev --heavy` 进入本目录后运行 `npm run test:inline-math-frames`；默认 Chromium，设置 `MARKBRIDGE_FRAME_BROWSER=webkit` 和已安装的 `PLAYWRIGHT_BROWSERS_PATH` 可验证 WebKit。原构建、发布源码和格式检查通过。rc5 的 kernel 指纹原字节进入兼容资源表，旧 URL 保持可交付。
+
+## 3.13.0-rc.4：普通对齐公式的 MathML
+
+原构建与资源生成通过。当前候选使用同一锁文件的实体依赖目录；失败 RC3 的软链依赖构建仅保留为对照，不作为兼容资源来源。实体构建的 kernel／emoji 活动指纹及全部 RC2 指纹逐字节保持，活动资源仅数学脚本改变，未携带临时依赖路径。固定 MathJax 4.1.3 的实际作者两行公式经公开 presentationMathML 接口取得完整结构；桌面与手机浏览器分别核对两行正文次序、两个等号、两个平方指数与逐字相同的 TeX 注释。已知生成排版元数据和 closing-fence 指针仅在有限值／同公式目标验证后移除，定向拒绝错误节点、失配或重复指针、外部目标及越界维度；旧 MathML 上限、安全拒绝、其它公式、CHTML 与字体预览回归保持。
+
+Chromium 原生 MathML 的两行等号约有 11.203 像素横向差异；同引擎未清洗的原始 MathML 有相同偏移，两者相差小于 0.1 像素。正式 CHTML 的等号对齐。这三种实际输出和几何、截图由 tests/browser/mathml-aligned.spec.cjs 分别保存；不把原生 MathML 的布局限制说成已修复，不代表 PDF 或辅助阅读器验收。PDF 导出、分页和 Mozilla 数学导航另行验证。
+
 ## 3.9.0-rc.2：正文候选与本地作者工具
 
 本候选继承 Main 3.8.0 的知识图与课程接口，提供通用正文候选 SDK 和受控 `File[]` 交接，配套 Review、Connectors 首个候选。采用候选只改变未保存编辑，最终仍经普通配对保存；没有新增正文保存接口或第二份可写正文。

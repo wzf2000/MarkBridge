@@ -64,6 +64,10 @@ test('long code scrolls while stage and collapse controls remain keyboard operab
   page,
 }, info) => {
   await page.goto('/front?reader=on');
+  await expect(page.locator('#inline-line .mbb-math mjx-container[jax="CHTML"]')).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
   const pre = page.locator('#long-code').locator('..');
   await expect(pre).toHaveClass(/mbb-code-display/);
   await expect(pre).toHaveAttribute('tabindex', '0');
@@ -85,19 +89,20 @@ test('long code scrolls while stage and collapse controls remain keyboard operab
       </div></section>`,
     ),
   );
-  if (!(await page.evaluate(() => !!window.MarkBridgeTeaching)))
-    await page.addScriptTag({ content: fs.readFileSync(path.join(plugin, 'teaching.js'), 'utf8') });
+  await expect.poll(() => page.evaluate(() => !!window.MarkBridgeTeaching)).toBe(true);
   await expect(page.locator('#compat-two')).toBeHidden();
   const next = page
     .locator('#compat-course > .mbb-stage-controls .mbb-stage-navigation button')
     .last();
   await next.focus();
+  await expect(next).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('#compat-two')).toBeVisible();
   await expect(page.locator('#compat-one')).toBeHidden();
   await expect(page.locator('#compat-answer')).toBeHidden();
   const toggle = page.locator('#compat-fold .mbb-collapse-toggle');
   await toggle.focus();
+  await expect(toggle).toBeFocused();
   await page.keyboard.press('Space');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#compat-answer')).toBeVisible();

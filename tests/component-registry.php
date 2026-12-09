@@ -132,22 +132,50 @@ try {
         ),
         'Legacy DTO gained an optional field',
     );
-    $beforeDefaultChange = mbb_component_index_entries();
-    $definition = mbb_component_registry()['fixture'];
-    $definition['defaults']->n = 4;
-    $afterDefaultChange = mbb_component_index_entries();
+    $nested = $provider;
+    $nested['schema']['properties']['n'] = [
+        'type' => 'array',
+        'maxItems' => 2,
+        'items' => $provider['schema'],
+    ];
+    $nested['defaults'] = ['n' => [['n' => 3]]];
     registry_assert(
-        $afterDefaultChange['fixture@0.1.0']['fingerprint'] !==
-            $beforeDefaultChange['fixture@0.1.0']['fingerprint'] &&
-            $afterDefaultChange['fixture@0.1.0']['fingerprint'] ===
-                markbridge_teaching_component_fingerprint('fixture', $definition) &&
-            $afterDefaultChange['fixture@0.2.0'] === $beforeDefaultChange['fixture@0.2.0'],
-        'Updating one registered default must refresh its own catalog fingerprint',
+        markbridge_register_teaching_component('nested', $nested),
+        'Nested defaults must register',
     );
-    $definition['defaults']->n = 3;
+    $key = 'nested@0.1.0';
+    $savedPin = mbb_component_index_entries()[$key]['fingerprint'];
+    $live = mbb_component_registry()['nested'];
+    $item = $live['defaults']->n[0];
+    $item->n = 4;
+    $changedPin = mbb_component_index_entries()[$key]['fingerprint'];
     registry_assert(
-        mbb_component_index_entries() === $beforeDefaultChange,
-        'Restoring the registered default must restore the original catalog',
+        $changedPin !== $savedPin &&
+            $changedPin === markbridge_teaching_component_fingerprint('nested', $live),
+        'A nested edit must refresh the catalog fingerprint',
+    );
+    $item->n = 3;
+    $live['defaults']->n[0] = (object) ['n' => '3'];
+    registry_assert(
+        mbb_component_index_entries()[$key]['fingerprint'] !== $savedPin,
+        'String and number defaults must stay distinct',
+    );
+    $live['defaults']->n[0] = $item;
+    registry_assert(
+        mbb_component_index_entries()[$key]['fingerprint'] === $savedPin,
+        'Restoring nested defaults must restore the original fingerprint',
+    );
+    $signed = $provider;
+    $signed['schema']['properties']['n']['minimum'] = 0.0;
+    registry_assert(
+        markbridge_register_teaching_component('signed', $signed),
+        'Floating bounds must register',
+    );
+    $GLOBALS['mbb_components']['signed']['schema']['properties']['n']['minimum'] = -0.0;
+    registry_assert(
+        mbb_component_index_entries()['signed@0.1.0']['fingerprint'] ===
+            markbridge_teaching_component_fingerprint('signed', mbb_component_registry()['signed']),
+        'The definition fingerprint must preserve signed floating bounds',
     );
     foreach ([true, false] as $flag) {
         $localeProvider = $provider;
@@ -591,6 +619,47 @@ try {
         count(mbb_component_available()) < count(mbb_component_registry()),
         'Unavailable providers entered author menu',
     );
+    // A linked plugin may live outside the physical plugin directory. A link
+    // inside a plugin cannot by itself make such an external resource eligible.
+    $external = $directory . '-linked';
+    $alias = $directory . '/linked';
+    $redirect = $directory . '/fixture/redirect.html';
+    mkdir($external);
+    try {
+        copy($file, $external . '/frame.html');
+        symlink($external . '/frame.html', $redirect);
+        $linked = $provider;
+        $linked['resource']['file'] = $redirect;
+        $linked['resource']['url'] = plugins_url('redirect.html', $redirect);
+        registry_assert(
+            !markbridge_register_teaching_component('escaped-file', $linked),
+            'A file link escaped its plugin directory',
+        );
+        symlink($external, $alias);
+        $linked['resource']['file'] = $alias . '/frame.html';
+        $linked['resource']['url'] = plugins_url('frame.html', $linked['resource']['file']);
+        registry_assert(
+            markbridge_register_teaching_component('linked-plugin', $linked) &&
+                mbb_component_registry()['linked-plugin']['status'] === 'available',
+            'Linked plugin directory was not recognized',
+        );
+        unlink($alias);
+        $linked['resource']['file'] = $external . '/frame.html';
+        $linked['resource']['url'] = plugins_url('frame.html', $linked['resource']['file']);
+        registry_assert(
+            !markbridge_register_teaching_component('removed-plugin', $linked),
+            'A removed plugin directory remained eligible',
+        );
+    } finally {
+        if (is_link($alias)) {
+            unlink($alias);
+        }
+        if (is_link($redirect)) {
+            unlink($redirect);
+        }
+        unlink($external . '/frame.html');
+        rmdir($external);
+    }
     while (count(mbb_component_registry()) < 64) {
         registry_assert(
             markbridge_register_teaching_component(

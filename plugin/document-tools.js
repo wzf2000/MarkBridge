@@ -48,7 +48,7 @@ const MBBCreateDocumentTools = (core) => {
     }
     return true;
   };
-  async function capture() {
+  async function capture(withFields = false) {
     invalidate();
     const serial = ++request,
       openingSession = session,
@@ -56,7 +56,10 @@ const MBBCreateDocumentTools = (core) => {
       stamp = core.stamp();
     if (!toolDialog?.open || !(core.canReadPreview || core.clean)()) throw stale();
     const context = core.context();
-    const result = await core.api('document-tools/capture', context);
+    const result = await core.api(
+      'document-tools/capture' + (withFields ? '-fields' : ''),
+      context,
+    );
     if (
       serial !== request ||
       session !== openingSession ||
@@ -73,6 +76,7 @@ const MBBCreateDocumentTools = (core) => {
       generation,
       stamp,
       receipt: result.receipt,
+      ...(withFields ? { fields: result.fields } : {}),
       context,
       expires: Date.now() + 900000,
     };
@@ -89,7 +93,7 @@ const MBBCreateDocumentTools = (core) => {
   // Permission/source/receipt/adapter conflicts use non-422 statuses and expire the batch.
   const editableRejection = (error) =>
     error?.status === 422 && !['component_base', 'identity'].includes(error.code);
-  async function propose({ openingToken, source } = {}) {
+  async function propose({ openingToken, source, fieldChanges } = {}, withFields = false) {
     const serial = ++request;
     closeCandidate();
     if (
@@ -99,10 +103,13 @@ const MBBCreateDocumentTools = (core) => {
     )
       throw stale();
     const opening = current;
+    if (!!opening.fields !== withFields) throw stale();
+    const suffix = withFields ? '-fields' : '';
     const payload = { ...opening.context, receipt: opening.receipt, source };
+    if (withFields) payload.fieldChanges = structuredClone(fieldChanges);
     let preview;
     try {
-      preview = await core.api('document-tools/preview', payload);
+      preview = await core.api('document-tools/preview' + suffix, payload);
     } catch (error) {
       if (serial === request && current === opening && !editableRejection(error)) invalidate();
       throw error;
@@ -126,6 +133,7 @@ const MBBCreateDocumentTools = (core) => {
     );
     const diff = node('div', '', { class: 'mbb-diff' });
     core.diff(diff, preview.before, source);
+    if (withFields) core.fieldDiff(diff, opening.fields, preview.document_field_changes);
     const fragment = document.createElement('template');
     fragment.innerHTML = html;
     const frame = node('iframe', '', {
@@ -165,20 +173,31 @@ const MBBCreateDocumentTools = (core) => {
           if (serial !== request || !isCurrent(openingToken) || core.canApply?.() === false)
             throw stale();
           // Recheck authority, baseline pins and bytes immediately before local application.
-          const checked = await core.api('document-tools/apply', payload);
+          const checked = await core.api('document-tools/apply' + suffix, payload);
           if (
             serial !== request ||
             candidateDialog !== dialog ||
             !dialog.open ||
             !isCurrent(openingToken) ||
             core.canApply?.() === false ||
+            (withFields &&
+              JSON.stringify(checked.document_field_changes) !==
+                JSON.stringify(preview.document_field_changes)) ||
             checked.document.serialized !== preview.document.serialized ||
             checked.document.source !== source
           )
             throw stale();
-          core.validateApply?.(checked.document);
+          if (!withFields) core.validateApply?.(checked.document);
           invalidate(); // Consume before dispatch, never revive through Undo.
-          core.apply(checked.document, opening);
+          if (withFields)
+            await core.applyFields(
+              checked.document,
+              opening,
+              checked.document_field_changes,
+              () =>
+                serial === request && candidateDialog === dialog && dialog.open && toolDialog?.open,
+            );
+          else core.apply(checked.document, opening);
           finish({ applied: true });
           dialog.close();
           toolDialog.close();
@@ -199,8 +218,10 @@ const MBBCreateDocumentTools = (core) => {
   }
   const api = Object.freeze({
     apiVersion: 1,
-    capture,
-    propose,
+    capture: () => capture(),
+    propose: (candidate) => propose(candidate),
+    captureFields: () => capture(true),
+    proposeFields: (candidate) => propose(candidate, true),
     isCurrent,
     importFiles(files) {
       if (

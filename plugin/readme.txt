@@ -3,7 +3,7 @@ Tags: markdown, blocks, editor, mathjax, revisions
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 3.12.7
+Stable tag: 3.13.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -29,17 +29,42 @@ Private paired candidate backups for existing managed articles are stored in non
 
 == Changelog ==
 
-= 3.12.7 =
-* Reduce repeated work during teaching-component registration. Changed definitions refresh their fingerprints. Bounded reads and SHA-256 verify served resources.
+= 3.13.0 =
+* Support HTML tables with captions, tfoot totals, rowspan/colspan cells, and scoped headings across Markdown and WordPress blocks.
+* Support validated Presentation MathML for two-line aligned equations and native editor candidate application with title and excerpt review.
+* Match server-generated collection download formats and lock format switching while requests are in flight; skip isolated/cross-origin frames during inline math scans.
+* Reuse bounded request-only pair validation for controlled maps, accelerate teaching component registration and OpenSSL SHA-256 verification, reuse nested teaching defaults, preserve code block scroll and focus while highlighting loads, and check matching plugin directories first.
+* Split the frontend i18n catalog for reader pages and gate presentation loader scripts on non-MarkBridge pages.
 
-= 3.12.7-rc.3 =
-* Reduce component registration work on page and REST requests. Reading a changed definition refreshes its fingerprint.
+= 3.13.0-rc.11 =
+* Verify bounded teaching component bootstraps and resource groups with OpenSSL SHA-256 when available, with PHP's native digest as a fallback. Each check reads the current asset and enforces the bootstrap byte limit while reading.
 
-= 3.12.7-rc.2 =
-* Restore the native editor test on the 3.12 maintenance branch. Both editor tests use the same metadata fixture.
+= 3.13.0-rc.10 =
+* Look up registered component IDs and versions directly during provider registration. Reuse verified fingerprints for unchanged plain-data definitions within a request. Recompute fingerprints for mutable objects and changed definitions.
 
-= 3.12.7-rc.1 =
-* Use OpenSSL when available to verify larger component resources. Bound bootstrap reads and check the bytes at registration and delivery.
+= 3.13.0-rc.9 =
+* Reuse bounded request-only pair validation for controlled maps without retaining full document bodies or visibility decisions. Preserve full documents for other callers and recheck current permissions and identities.
+
+= 3.13.0-rc.8 =
+* Match server-generated collection download labels and filenames to the prepared PDF, EPUB, HTML or ZIP. Keep archival PDFs as .pdf and preserve snapshot and browser publication downloads.
+
+= 3.13.0-rc.7 =
+* Keep export format selection disabled while a collection request is working, so loading saved collections can complete. Restore normal format selection and snapshot cancellation afterward.
+
+= 3.13.0-rc.6 =
+* Skip isolated previews and explicitly cross-origin frames when decorating inline formulas. Keep same-origin editor frames and their load handling.
+
+= 3.13.0-rc.5 =
+* Author HTML tables with captions, totals, merged cells and scoped headings in Markdown, then reopen them with the same markup.
+
+= 3.13.0-rc.4 =
+* Preserve supported two-line aligned equations in validated Presentation MathML, including original TeX and bounded generated metadata.
+
+= 3.13.0-rc.2 =
+* Fix applying a document candidate on a freshly opened post in the native WordPress editor.
+
+= 3.13.0-rc.1 =
+* Author tools can propose a title and excerpt alongside Markdown. The author reviews the old and new values and confirms one ordinary paired save.
 
 = 3.12.6 =
 * Preserve exact component comment bytes when WordPress rewrites decimal parameters into exponent notation during editor reads. Unchanged articles can open document review; genuine hook changes, permissions and stored content remain intact.

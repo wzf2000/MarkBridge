@@ -51,7 +51,7 @@ function mbb_relation_map_article(stdClass $target): ?array
             }
             $id = (int) $owners[0];
         }
-        $snapshot = mbb_references_snapshot($id);
+        $snapshot = mbb_references_snapshot($id, false, false);
         if (
             $claim &&
             (!hash_equals($claim['pair_hash'], $snapshot['hash']) ||
@@ -540,7 +540,7 @@ function mbb_controlled_map_snapshot(stdClass $target): ?array
         if (($resolved['state'] ?? null) !== 'available') {
             return null;
         }
-        $s = mbb_references_snapshot($resolved['post_id']);
+        $s = mbb_references_snapshot($resolved['post_id'], false, false);
         $object = $s['projection']['objects'][$target->target] ?? null;
         if (
             !mbb_controlled_map_native_object(

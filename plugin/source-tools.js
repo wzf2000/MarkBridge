@@ -77,9 +77,14 @@
       raw: readSource(),
       start: source.selectionStart,
       end: source.selectionEnd,
+      fields: options.readFields?.(),
     });
     function remember(value) {
-      if (cursor >= 0 && history[cursor].raw === value.raw) {
+      if (
+        cursor >= 0 &&
+        history[cursor].raw === value.raw &&
+        history[cursor].fields === value.fields
+      ) {
         history[cursor] = value;
         return;
       }
@@ -92,9 +97,10 @@
         cursor--;
       }
     }
-    function commit(raw, start, end = start) {
+    function commit(raw, start, end = start, fields = options.readFields?.()) {
       if (!canEdit()) return;
       remember(snapshot());
+      options.applyFields?.(fields);
       applySource(raw);
       source.setSelectionRange(start, end);
       source.focus();
@@ -134,6 +140,7 @@
       if (next < 0 || next >= history.length) return;
       cursor = next;
       const item = history[cursor];
+      options.applyFields?.(item.fields);
       applySource(item.raw);
       source.setSelectionRange(item.start, item.end);
       source.focus();

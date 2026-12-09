@@ -87,40 +87,74 @@ function mbb_safe_translation(string $source, $translated): bool
     return $shape($source) !== null && $shape($source) === $shape($translated);
 }
 
+function mbb_i18n_frontend_handles(): array
+{
+    return [
+        'mbb-presentation-loader',
+        'mbb-math',
+        'mbb-math-explorer',
+        'mbb-media-presentation',
+        'mbb-components',
+        'mbb-teaching',
+        'mbb-diagnostics',
+        'mbb-references-ui',
+    ];
+}
+
+function mbb_i18n_dependency(string $handle): string
+{
+    $is_admin = function_exists('is_admin') && is_admin();
+    return !$is_admin && in_array($handle, mbb_i18n_frontend_handles(), true)
+        ? 'mbb-i18n-frontend'
+        : 'mbb-i18n';
+}
+
+function mbb_i18n_register_runtime(string $handle): void
+{
+    $scripts = wp_scripts();
+    if (isset($scripts->registered[$handle])) {
+        return;
+    }
+    wp_register_script(
+        $handle,
+        plugins_url(mbb_asset('i18n.js'), dirname(__DIR__) . '/markdown-block-bridge.php'),
+        ['wp-i18n'],
+        substr(hash_file('sha256', __DIR__ . '/../i18n.js'), 0, 12),
+        true,
+    );
+    $locale =
+        function_exists('is_admin') && is_admin() && function_exists('get_user_locale')
+            ? get_user_locale()
+            : (function_exists('get_locale')
+                ? get_locale()
+                : 'en_US');
+    wp_add_inline_script(
+        $handle,
+        'window.MBB_UI_LOCALE=' . json_encode($locale === 'zh_CN' ? 'zh_CN' : 'en_US') . ';',
+        'before',
+    );
+    wp_set_script_translations($handle, 'markbridge', __DIR__ . '/../languages');
+}
+
 function mbb_i18n_scripts(): void
 {
     if (!function_exists('wp_scripts')) {
         return;
     }
     $scripts = wp_scripts();
-    if (!isset($scripts->registered['mbb-i18n'])) {
-        wp_register_script(
-            'mbb-i18n',
-            plugins_url(mbb_asset('i18n.js'), dirname(__DIR__) . '/markdown-block-bridge.php'),
-            ['wp-i18n'],
-            substr(hash_file('sha256', __DIR__ . '/../i18n.js'), 0, 12),
-            true,
-        );
-        $locale =
-            function_exists('is_admin') && is_admin() && function_exists('get_user_locale')
-                ? get_user_locale()
-                : (function_exists('get_locale')
-                    ? get_locale()
-                    : 'en_US');
-        wp_add_inline_script(
-            'mbb-i18n',
-            'window.MBB_UI_LOCALE=' . json_encode($locale === 'zh_CN' ? 'zh_CN' : 'en_US') . ';',
-            'before',
-        );
-    }
     foreach ($scripts->registered as $handle => $script) {
-        if (!str_starts_with($handle, 'mbb-')) {
+        if (
+            !str_starts_with($handle, 'mbb-') ||
+            $handle === 'mbb-i18n' ||
+            $handle === 'mbb-i18n-frontend'
+        ) {
             continue;
         }
-        if ($handle !== 'mbb-i18n') {
-            $script->deps = array_values(array_unique([...$script->deps, 'mbb-i18n']));
-        }
-        wp_set_script_translations($handle, 'markbridge', __DIR__ . '/../languages');
+        $target = mbb_i18n_dependency($handle);
+        mbb_i18n_register_runtime($target);
+        $other = $target === 'mbb-i18n-frontend' ? 'mbb-i18n' : 'mbb-i18n-frontend';
+        $deps = array_values(array_filter($script->deps, static fn($dep) => $dep !== $other));
+        $script->deps = array_values(array_unique([...$deps, $target]));
     }
 }
 function mbb_i18n_register(): void

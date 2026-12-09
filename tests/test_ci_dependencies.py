@@ -2,6 +2,7 @@
 
 import hashlib
 import importlib.util
+import io
 from pathlib import Path
 import tempfile
 import unittest
@@ -57,6 +58,7 @@ class DependencyTests(unittest.TestCase):
                 self.assertEqual(self.fetch().read_bytes(), self.body)
                 self.assertEqual(call.call_count, 3)
                 self.assertEqual([c.args for c in sleep.call_args_list], [(1,), (2,)])
+        self.assertTrue(all(error.closed for error in errors))
         self.assertEqual(response.limit, 64 * 1024 * 1024 + 1)
 
     def test_timeouts_are_transient(self):
@@ -83,14 +85,17 @@ class DependencyTests(unittest.TestCase):
 
     def test_permanent_http_and_network_errors_do_not_retry(self):
         for error in [
-            urllib.error.HTTPError(self.url, 404, "not found", {}, None),
+            urllib.error.HTTPError(self.url, 404, "not found", {}, io.BytesIO(b"not found")),
             urllib.error.URLError("DNS failure"),
         ]:
             with self.subTest(error=type(error).__name__):
                 with patch.object(ci.urllib.request, "urlopen", side_effect=error) as call:
                     with patch.object(ci.time, "sleep") as sleep:
-                        with self.assertRaises(type(error)):
+                        with self.assertRaises(type(error)) as raised:
                             self.fetch()
+                        if isinstance(error, urllib.error.HTTPError):
+                            with raised.exception as response:
+                                self.assertEqual(response.read(), b"not found")
                         self.assertEqual(call.call_count, 1)
                         sleep.assert_not_called()
 

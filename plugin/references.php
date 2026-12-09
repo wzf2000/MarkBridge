@@ -24,7 +24,8 @@ function mbb_references_readable($post): bool
     return current_user_can('edit_post', $post->ID) ||
         ($post->post_status === 'private' && current_user_can($type->cap->read_private_posts));
 }
-function mbb_references_snapshot(int $id, bool $edit = false): array
+/** $document=false retains only a bounded success digest, never a document or viewer state. */
+function mbb_references_snapshot(int $id, bool $edit = false, bool $document = true): array
 {
     mbb_references_fresh_user();
     $post = mbb_references_fresh_post($id);
@@ -32,23 +33,44 @@ function mbb_references_snapshot(int $id, bool $edit = false): array
         mbb_references_fail('reference_unavailable', 'This article is unavailable.', 404);
     }
     $hash = mbb_references_pair_hash($post);
-    $cacheKey = $id . ':' . $hash . ':' . mbb_id($id) . ':' . mbb_block_adapter_digest();
-    $pair =
-        $GLOBALS['mbb_reference_pairs'][$cacheKey] ??
-        mbb_convert([
+    $docId = mbb_id($id);
+    $cacheKey = hash(
+        'sha256',
+        serialize([
+            get_current_blog_id(),
+            $id,
+            $hash,
+            $docId,
+            mbb_block_adapter_digest(),
+            mbb_converter_backend(),
+            mbb_runtime_configuration(),
+        ]),
+    );
+    $pair = $GLOBALS['mbb_reference_pairs'][$cacheKey] ?? null;
+    if ($pair === null && ($document || !isset($GLOBALS['mbb_reference_pair_checks'][$cacheKey]))) {
+        $pair = mbb_convert([
             'mode' => 'paired_restore',
             'source' => $post->post_content_filtered,
             'serialized' => $post->post_content,
-            'documentId' => mbb_id($id),
+            'documentId' => $docId,
         ]);
-    if (!is_wp_error($pair)) {
-        if (count($GLOBALS['mbb_reference_pairs'] ?? []) >= 32) {
-            $GLOBALS['mbb_reference_pairs'] = [];
+        if (is_wp_error($pair)) {
+            mbb_references_fail('reference_unavailable', 'This article is unavailable.', 404);
         }
-        $GLOBALS['mbb_reference_pairs'][$cacheKey] = $pair;
-    }
-    if (is_wp_error($pair)) {
-        mbb_references_fail('reference_unavailable', 'This article is unavailable.', 404);
+        // One supported relation map has up to 64 nodes. Store success only, not its body,
+        // projection, title, authorization or registry result; every read rechecks those.
+        if (!isset($GLOBALS['mbb_reference_pair_checks'][$cacheKey])) {
+            if (count($GLOBALS['mbb_reference_pair_checks'] ?? []) >= 64) {
+                array_shift($GLOBALS['mbb_reference_pair_checks']);
+            }
+            $GLOBALS['mbb_reference_pair_checks'][$cacheKey] = true;
+        }
+        if ($document) {
+            if (count($GLOBALS['mbb_reference_pairs'] ?? []) >= 32) {
+                array_shift($GLOBALS['mbb_reference_pairs']);
+            }
+            $GLOBALS['mbb_reference_pairs'][$cacheKey] = $pair;
+        }
     }
     $projection = mbb_references_projection($post->post_content);
     mbb_references_fresh_user();
@@ -62,7 +84,7 @@ function mbb_references_snapshot(int $id, bool $edit = false): array
     }
     return [
         'post' => $fresh,
-        'document' => $pair,
+        ...$document ? ['document' => $pair] : [],
         'projection' => $projection,
         'hash' => $hash,
         'expected' => mbb_token($fresh),
@@ -93,7 +115,7 @@ function mbb_references_resolve(array $target): array
         return $unavailable;
     }
     try {
-        $snapshot = mbb_references_snapshot((int) $row['post_id']);
+        $snapshot = mbb_references_snapshot((int) $row['post_id'], false, false);
         $p = $snapshot['post'];
         if (
             !hash_equals($row['pair_hash'], $snapshot['hash']) ||
@@ -902,7 +924,11 @@ function mbb_references_enqueue(): void
     wp_enqueue_script(
         'mbb-references-ui',
         plugins_url(mbb_asset('references-ui.js'), __FILE__),
-        ['mbb-i18n'],
+        [
+            function_exists('mbb_i18n_dependency')
+                ? mbb_i18n_dependency('mbb-references-ui')
+                : 'mbb-i18n',
+        ],
         substr(hash_file('sha256', __DIR__ . '/references-ui.js'), 0, 12),
         true,
     );

@@ -160,9 +160,221 @@ jed = {
     "domain": "messages",
     "locale_data": {"messages": locale_data},
 }
+
+# Public frontend scripts (including files bundled into math.js and components.js).
+FRONTEND_JS_SOURCES = (
+    "plugin/presentation-loader.js",
+    "plugin/math.js",
+    "plugin/mathml.js",
+    "plugin/math-explorer.js",
+    "plugin/media-presentation.js",
+    "plugin/components.js",
+    "plugin/component-resources.js",
+    "plugin/relation-map.js",
+    "plugin/relation-map-v2.js",
+    "plugin/relation-map-v3.js",
+    "plugin/relation-map-layout-v3.js",
+    "plugin/relation-map-v3-reader.js",
+    "plugin/knowledge-map.js",
+    "plugin/teaching.js",
+    "plugin/diagnostics.js",
+    "plugin/references-ui.js",
+)
+JS_ESCAPE_RE = re.compile(r"\\(?:u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(.))")
+JS_SIMPLE_ESCAPES = {"n": "\n", "r": "\r", "t": "\t", "b": "\b", "f": "\f", "v": "\v", "0": "\0"}
+JS_REGEX_KEYWORDS = {
+    "return",
+    "case",
+    "throw",
+    "in",
+    "of",
+    "typeof",
+    "void",
+    "delete",
+    "new",
+    "yield",
+    "await",
+    "else",
+    "do",
+}
+JS_REGEX_PRECEDERS = {
+    "",
+    "(",
+    "[",
+    "{",
+    ",",
+    ";",
+    ":",
+    "?",
+    "=",
+    "!",
+    "&",
+    "|",
+    "^",
+    "+",
+    "-",
+    "*",
+    "%",
+    "~",
+    "<",
+    ">",
+    "=>",
+} | JS_REGEX_KEYWORDS
+
+
+def unescape_js_literal(raw):
+    def replace(match):
+        if match.group(1) is not None:
+            return chr(int(match.group(1), 16))
+        if match.group(2) is not None:
+            return chr(int(match.group(2), 16))
+        if match.group(3) is not None:
+            return chr(int(match.group(3), 16))
+        ch = match.group(4)
+        return JS_SIMPLE_ESCAPES.get(ch, ch)
+
+    return JS_ESCAPE_RE.sub(replace, raw)
+
+
+def extract_js_string_literals(text):
+    literals = []
+    n = len(text)
+    i = 0
+    prev_token = ""
+    template_braces = []
+    while i < n:
+        ch = text[i]
+        if ch in " \t\r\n":
+            i += 1
+            continue
+        if ch == "/" and i + 1 < n and text[i + 1] == "/":
+            nl = text.find("\n", i + 2)
+            i = n if nl < 0 else nl + 1
+            continue
+        if ch == "/" and i + 1 < n and text[i + 1] == "*":
+            end = text.find("*/", i + 2)
+            i = n if end < 0 else end + 2
+            continue
+        if ch in ("'", '"'):
+            quote = ch
+            start = i + 1
+            i += 1
+            while i < n:
+                if text[i] == "\\":
+                    i += 2
+                    continue
+                if text[i] == quote:
+                    literals.append(unescape_js_literal(text[start:i]))
+                    i += 1
+                    break
+                i += 1
+            prev_token = "literal"
+            continue
+        if ch == "`" or (ch == "}" and template_braces and template_braces[-1] == 0):
+            if ch == "`":
+                start = i + 1
+                simple = True
+            else:
+                template_braces.pop()
+                start = i + 1
+                simple = False
+            i += 1
+            while i < n:
+                if text[i] == "\\":
+                    i += 2
+                    continue
+                if text[i] == "$" and i + 1 < n and text[i + 1] == "{":
+                    template_braces.append(0)
+                    i += 2
+                    prev_token = "{"
+                    break
+                if text[i] == "`":
+                    if simple:
+                        literals.append(unescape_js_literal(text[start:i]))
+                    i += 1
+                    prev_token = "literal"
+                    break
+                i += 1
+            continue
+        if ch == "/" and prev_token in JS_REGEX_PRECEDERS:
+            i += 1
+            in_class = False
+            while i < n:
+                if text[i] == "\\":
+                    i += 2
+                    continue
+                if text[i] == "[":
+                    in_class = True
+                elif text[i] == "]":
+                    in_class = False
+                elif text[i] == "/" and not in_class:
+                    i += 1
+                    while i < n and text[i].isalpha():
+                        i += 1
+                    break
+                i += 1
+            prev_token = "literal"
+            continue
+        if ch == "{" and template_braces:
+            template_braces[-1] += 1
+            prev_token = "{"
+            i += 1
+            continue
+        if ch == "}" and template_braces:
+            template_braces[-1] -= 1
+            prev_token = "}"
+            i += 1
+            continue
+        if ch.isalpha() or ch in ("_", "$"):
+            start = i
+            i += 1
+            while i < n and (text[i].isalnum() or text[i] in ("_", "$")):
+                i += 1
+            prev_token = text[start:i]
+            continue
+        if ch.isdigit():
+            i += 1
+            while i < n and (text[i].isalnum() or text[i] in (".", "_")):
+                i += 1
+            prev_token = "number"
+            continue
+        if text.startswith("=>", i):
+            prev_token = "=>"
+            i += 2
+            continue
+        prev_token = ch
+        i += 1
+    return literals
+
+
+def extract_frontend_keys():
+    known = set(messages) | plural_keys
+    extracted = set()
+    for relative in FRONTEND_JS_SOURCES:
+        file_path = ROOT / relative
+        if not file_path.is_file():
+            raise RuntimeError("Missing frontend localization source: " + relative)
+        text = file_path.read_text(encoding="utf-8")
+        for value in extract_js_string_literals(text):
+            if value in known:
+                extracted.add(value)
+    return extracted
+
+
+frontend_keys = extract_frontend_keys()
+frontend_locale_data = {"": locale_data[""]}
+frontend_locale_data.update(
+    {key: [messages[key]] for key in sorted(frontend_keys) if key in messages}
+)
+for item in plurals:
+    if item["single"] in frontend_keys or item["plural"] in frontend_keys:
+        frontend_locale_data[item["single"]] = [item["zh"]]
+frontend_jed = {**jed, "locale_data": {"messages": frontend_locale_data}}
+
 # WordPress checks the stable handle catalog before deriving a content-hashed filename.
 handles = [
     "mbb-i18n",
+    "mbb-i18n-frontend",
     "mbb-kernel",
     "mbb-math",
     "mbb-math-explorer",
@@ -181,9 +393,12 @@ handles = [
     "mbb-emoji",
 ]
 for handle in handles:
-    handle_jed = (
-        jed if handle == "mbb-i18n" else {**jed, "locale_data": {"messages": {"": locale_data[""]}}}
-    )
+    if handle == "mbb-i18n":
+        handle_jed = jed
+    elif handle == "mbb-i18n-frontend":
+        handle_jed = frontend_jed
+    else:
+        handle_jed = {**jed, "locale_data": {"messages": {"": locale_data[""]}}}
     outputs["markbridge-zh_CN-" + handle + ".json"] = (
         json.dumps(handle_jed, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
     ).encode()

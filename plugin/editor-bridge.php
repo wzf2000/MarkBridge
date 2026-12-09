@@ -336,6 +336,30 @@ function mbb_candidate_current($r)
     $id = absint($r['post_id']);
     $p = $id ? get_post($id) : null;
     $mode = $r['mode'] ?? 'markdown';
+    $field_changes = [];
+    if ($r->has_param('document_field_changes')) {
+        if (!$p || $mode !== 'markdown' || !current_user_can('edit_post', $id)) {
+            return mbb_error(
+                'document_fields',
+                mbb_t('You do not have permission to edit this article.'),
+                403,
+            );
+        }
+        $field_changes = mbb_document_tools_field_changes($p, $r['document_field_changes']);
+        if (is_wp_error($field_changes)) {
+            return $field_changes;
+        }
+        if (
+            isset($field_changes['title']) &&
+            $r->has_param('title') &&
+            $r['title'] !== $field_changes['title']['value']
+        ) {
+            return mbb_error(
+                'conflict',
+                mbb_t('The article has newer changes. Reload and merge them.'),
+            );
+        }
+    }
     if (!in_array($mode, ['markdown', 'upload', 'blocks', 'restore'], true)) {
         return mbb_error('mode', mbb_t('Unknown editing mode.'), 422);
     }
@@ -385,7 +409,7 @@ function mbb_candidate_current($r)
             422,
         );
     }
-    $title = $r['title'] ?? ($p ? $p->post_title : '');
+    $title = $field_changes['title']['value'] ?? ($r['title'] ?? ($p ? $p->post_title : ''));
     if ($mode !== 'blocks' && (!is_string($r['source']) || strlen($r['source']) > 1500000)) {
         return mbb_error('source', mbb_t('Markdown is missing or the source is too large.'), 422);
     }
@@ -467,6 +491,15 @@ function mbb_candidate_current($r)
     ]);
     if (is_wp_error($candidate)) {
         return $candidate;
+    }
+    if ($field_changes) {
+        if (array_intersect_key($field_changes, $candidate['frontmatter_applied'])) {
+            return mbb_error(
+                'conflict',
+                mbb_t('The article has newer changes. Reload and merge them.'),
+            );
+        }
+        $candidate['document_field_changes'] = $field_changes;
     }
     try {
         return mbb_resource_plan($r, $candidate);
@@ -872,6 +905,8 @@ function mbb_save_core($r, $cli_source_path = null, ?callable $new_document_prov
                 $p->post_content === $doc['serialized'] &&
                 $p->post_content_filtered === $doc['source'] &&
                 $p->post_title === $c['title'] &&
+                (!isset($c['document_field_changes']['excerpt']) ||
+                    $p->post_excerpt === $c['document_field_changes']['excerpt']['value']) &&
                 $p->post_status === $c['post_status'] &&
                 (int) get_post_thumbnail_id($id) === $c['featured_media'] &&
                 mbb_frontmatter_matches($id, $c['frontmatter_applied'])
@@ -931,7 +966,9 @@ function mbb_save_core($r, $cli_source_path = null, ?callable $new_document_prov
                 'post_content' => $doc['serialized'],
                 'post_content_filtered' => $doc['source'],
             ];
-            if (array_key_exists('excerpt', $c['frontmatter_applied'])) {
+            if (isset($c['document_field_changes']['excerpt'])) {
+                $data['post_excerpt'] = $c['document_field_changes']['excerpt']['value'];
+            } elseif (array_key_exists('excerpt', $c['frontmatter_applied'])) {
                 $data['post_excerpt'] = $c['frontmatter_applied']['excerpt'];
             }
             if (array_key_exists('slug', $c['frontmatter_applied'])) {
@@ -998,6 +1035,8 @@ function mbb_save_core($r, $cli_source_path = null, ?callable $new_document_prov
             $saved = get_post($id);
             if (
                 $saved->post_title !== $c['title'] ||
+                (isset($c['document_field_changes']['excerpt']) &&
+                    $saved->post_excerpt !== $c['document_field_changes']['excerpt']['value']) ||
                 !mbb_frontmatter_matches($id, $c['frontmatter_applied']) ||
                 $saved->post_content !== $doc['serialized'] ||
                 $saved->post_content_filtered !== $doc['source'] ||

@@ -97,6 +97,24 @@
       codeDisplays.set(pre, { tabIndexAdded: false, description: null });
       codeSizes?.observe(pre);
       codeSizes?.observe(code);
+      pre.addEventListener('keydown', (event) => {
+        if (
+          event.target !== pre ||
+          event.defaultPrevented ||
+          event.isComposing ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          pre.isContentEditable ||
+          window.getSelection()?.isCollapsed === false ||
+          (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')
+        )
+          return;
+        const left = pre.scrollLeft;
+        pre.scrollLeft += event.key === 'ArrowRight' ? 40 : -40;
+        if (pre.scrollLeft !== left) event.preventDefault();
+      });
       pre.addEventListener(
         'scroll',
         () => {
@@ -151,6 +169,10 @@
         !node.classList.contains('mbb-tex'),
     );
     if (!blocks.length) return;
+    // Keyboard access to a long line must survive a slow or failed highlighter.
+    for (const block of blocks) {
+      if (!codeDisplays.has(block.closest('pre'))) enhanceCode(block);
+    }
     if (!codeAssets)
       codeAssets = (async () => {
         window.Prism = window.Prism || {};
@@ -232,7 +254,16 @@
         T('Copy the original code manually'),
       );
 
+      // Prism can move the pre into a toolbar. Its scroll position still
+      // matters after the reader has moved focus to another control.
+      const pre = block.closest('pre');
+      const focused = document.activeElement === pre;
+      const left = pre?.scrollLeft;
       Prism.highlightElement(block);
+      if (pre?.isConnected) {
+        if (focused && document.activeElement === document.body) pre.focus({ preventScroll: true });
+        if (left) pre.scrollLeft = left;
+      }
       for (const numbers of block.querySelectorAll('.line-numbers-rows'))
         numbers.dataset.mbbGenerated = '';
       highlighted.set(block, codeSignature(block));

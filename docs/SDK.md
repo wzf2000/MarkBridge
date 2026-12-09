@@ -118,6 +118,13 @@ Settings → MarkBridge → Extensions combines the compatibility catalog with e
 
 `sdk/template` is a self-contained GPL sample provider, with its own package/lock, build script and exact content-addressed resource. Run `npm ci --ignore-scripts`, `npm run build`, `npm test` there. It demonstrates a grant-only bounded sum Worker, cancellation/session matching, monotonic checks before/after validation and before complete. `sdk/conformance/provider.cjs <directory>` checks real resource hashes and executes the real provider handler under deterministic clocks, including successful/late/cancelled results. This complements the core host's backstop; it is not a security proof for arbitrary provider code.
 
+When changing the document tools API or an extension’s browser fixture, run
+`node sdk/conformance/document-tools.cjs /path/to/review /path/to/connectors` from Main.
+The runner exercises the real browser SDK and each optional fixture with the same calls,
+including out-of-order captures, a changed source before Apply, and batch file counts.
+It uses Playwright (`PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` can select an existing installation).
+Each extension can also run its own tests without a checkout of Main.
+
 The core host guards **all** legacy v1 and activity v2 startup/grant/terminal deadlines synchronously as well as with timers. A ready reader with no active run has no five-second thinking limit. Old immutable provider payloads are not modified to add checks.
 
 `sdk/examples/chart-static` is an installable source-directory bridge for the frozen `small-data-chart@0.0.1` research provider. It derives SVG, a complete semantic data table and text from canonical params, without changing the research repository or saving the table. Install both source directories into a development WordPress; enable them and use normal editor JSON/Apply/save. Without the bridge, innerBlocks and read-only params remain available. This sample proves the SDK seam; it does not claim the later formal scientific chart workbench.
@@ -127,6 +134,15 @@ Local tests: `tests/projections.{php,cjs}`, `tests/projection-plan.php`, `tests/
 ## Publication math projection
 
 `MBB_MATH.presentationMathML(tex, display=false)` joins the existing isolated MathJax 4.1.3 engine queue and returns `{mathml:string|null, reason:string|null}`. TeX remains limited to 20,000 UTF-16 code units as in the existing engine. Generated XML is independently parsed, limited to 128 KiB / 4,096 nodes / 32 levels and a closed Presentation MathML tag/typed-attribute subset. No URLs, events, style, resources, action, foreign namespace, or annotation-xml enter output. Only fixed engine auxiliary data annotations are removed; mathematical content is preserved or explicitly falls back to escaped TeX. The output adds plain application/x-tex annotation and alttext. Unsupported output or a formula error is reported as a fallback, never a successful merror; malformed/unsafe structure fails the candidate. Startup/session/request timeout behavior is unchanged.
+
+Main 3.13.0-rc.4 also accepts the fixed generated aligned table: `mtable`'s exact
+`data-break-align="bottom top"` is removed only with `columnalign="right left"`;
+`mstyle.indentshift` uses the existing finite dimension validator. A generated
+`msup` fenced-superscript bookmark is removed only when its bounded numeric pointer
+uniquely identifies the closing `mo` fence inside its own base, using the same
+same-formula shape checks as the publication compatibility path. Other unknown
+attributes, malformed pointers and unsafe structures retain their existing errors.
+This does not change authored HTML/MathML import rules or the TeX package list.
 
 The ordinary source sanitizer still refuses MathML/SVG. StaticExport alone marks verified generated math wrappers with `data-mbb-math-projection="chtml/v1"`; Publisher uses only those exact nodes and their checked original TeX labels, never ordinary authored aria-label text. Publication client registration may additionally carry closed `output:{filename,downloadLabel,generateLabel,previewLabel,description}` for format-specific controls. Core still owns candidate inspection, confirmation, artifact digest and final download authorization.
 
@@ -265,6 +281,17 @@ MarkBridgeDocumentTools.registerTool('example-review', {
   },
 });
 ```
+
+Tools that offer collaborative article metadata can detect `captureFields` and `proposeFields`.
+`captureFields()` adds the saved raw `fields: {title, excerpt}` to the opening.
+`proposeFields({openingToken, source, fieldChanges})` takes only changed keys, each with
+`{expectedSha256, value}`. Hash the saved field's UTF-8 bytes. Titles follow the ordinary
+title validation and allow up to 1,024 bytes. Excerpts can be cleared or contain HTML
+accepted unchanged by WordPress, up to 16,384 bytes. Field openings and body-only openings
+use separate receipts. Both include the existing full article and source-binding baseline.
+Main shows old and new fields alongside the body differences. Apply opens the paired
+Markdown editor even when the tool was launched in Gutenberg. Its source Undo and Redo
+include the proposed fields. The author previews and confirms one ordinary paired save.
 
 `capture()` requires an existing, saved managed article and clean native/Markdown editing state,
 including title/metadata, component parameters and resource imports. Authors save pending edits

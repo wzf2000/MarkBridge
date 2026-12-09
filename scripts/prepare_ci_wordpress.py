@@ -89,6 +89,8 @@ def dependency(name, downloads, pins):
             except (urllib.error.URLError, TimeoutError) as error:
                 if attempt == 2 or not temporary_download_error(error):
                     raise
+                if isinstance(error, urllib.error.HTTPError):
+                    error.close()
                 time.sleep(attempt + 1)
                 continue
             if len(data) > DOWNLOAD_LIMIT:

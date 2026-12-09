@@ -45,7 +45,12 @@ function mbb_binding_projection($p)
 }
 function get_post($id)
 {
-    return (object) ['ID' => $id, 'post_content' => $GLOBALS['snapshot']['document']['serialized']];
+    return (object) [
+        'ID' => $id,
+        'post_content' => $GLOBALS['snapshot']['document']['serialized'],
+        'post_title' => '原题',
+        'post_excerpt' => '',
+    ];
 }
 function mbb_merge_current($id, $expected)
 {
@@ -175,7 +180,12 @@ function dc_raw_request(
     foreach ($overrides as $key => $value) {
         $request->set_param($key, $value);
     }
-    return mbb_document_tools_request($request, $preview, $GLOBALS['applyRequest'] ?? false);
+    return mbb_document_tools_request(
+        $request,
+        $preview,
+        $GLOBALS['applyRequest'] ?? false,
+        $GLOBALS['fieldRequest'] ?? false,
+    );
 }
 function dc_request(array $data, bool $preview)
 {

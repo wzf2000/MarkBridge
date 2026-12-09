@@ -1802,7 +1802,7 @@ final class Converter
                     $tag,
                     explode(
                         ' ',
-                        'p br strong em s del span font code pre blockquote ul ol li a img table thead tbody tr th td hr h1 h2 h3 h4 h5 h6',
+                        'p br strong em s del span font code pre blockquote ul ol li a img table caption thead tbody tfoot tr th td hr h1 h2 h3 h4 h5 h6',
                     ),
                     true,
                 )
@@ -1852,11 +1852,25 @@ final class Converter
                                 'span' => ['style', 'class'],
                                 'font' => ['color', 'style'],
                                 'ol' => ['start'],
+                                'td' => ['rowspan', 'colspan'],
+                                'th' => ['rowspan', 'colspan', 'scope'],
                             ][$tag] ?? []));
             foreach ($node->attributes as $attribute) {
                 $key = $attribute->name;
                 $value = $attribute->value;
-                if (!in_array($key, $allowed, true)) {
+                $valid = in_array($key, $allowed, true);
+                if ($key === 'rowspan' || $key === 'colspan') {
+                    $row = $key === 'rowspan';
+                    $valid =
+                        $valid &&
+                        ctype_digit($value) &&
+                        (int) $value >= ($row ? 0 : 1) &&
+                        (int) $value <= ($row ? 65534 : 1000);
+                } elseif ($key === 'scope') {
+                    $valid =
+                        $valid && in_array($value, ['row', 'col', 'rowgroup', 'colgroup'], true);
+                }
+                if (!$valid) {
                     throw new ConversionError(
                         'HTML_ATTRIBUTES',
                         'Unsupported HTML attribute: ' . $tag . '.' . $key,

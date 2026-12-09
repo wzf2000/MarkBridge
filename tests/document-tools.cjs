@@ -235,6 +235,27 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(handed, files);
   assert.throws(() => sdk.importFiles([]));
   assert.throws(() => sdk.importFiles([{}]));
+
+  // A native author can apply a candidate before opening the Markdown dialog for the first time.
+  const editor = { state: { source_managed: false } };
+  const nativeChecks = [];
+  let editorTools;
+  vm.runInNewContext(fs.readFileSync('plugin/editor-ui.js', 'utf8'), {
+    window: { MBB_EDITOR: editor },
+    document: { readyState: 'loading', addEventListener() {} },
+    MBBCreateNativeDocumentCandidate: () => ({
+      validate: (candidate) => nativeChecks.push(candidate),
+    }),
+    MBBCreateDocumentTools: (options) => {
+      editorTools = options;
+    },
+  });
+  const nativeCandidate = { source: 'Native edit' };
+  assert.equal(editorTools.canApply(), true);
+  editorTools.validateApply(nativeCandidate);
+  assert.deepEqual(nativeChecks, [nativeCandidate]);
+  editor.state = { source_managed: true, source_write_available: true };
+  assert.equal(editorTools.canApply(), false);
   console.log('document-tools session model passed');
 })().catch((e) => {
   console.error(e);

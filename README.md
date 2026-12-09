@@ -4,7 +4,7 @@
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-818cf8"></a>
   <img alt="WordPress 7.1" src="https://img.shields.io/badge/WordPress-7.1-21759b">
   <img alt="PHP 8.2+" src="https://img.shields.io/badge/PHP-8.2%2B-777bb4">
-  <img alt="Version 3.12.7" src="https://img.shields.io/badge/version-3.12.7-818cf8">
+  <img alt="Version 3.13.0" src="https://img.shields.io/badge/version-3.13.0-818cf8">
 </p>
 
 <p align="center"><strong>用 Markdown 写作，用区块调整。保存时，让两种格式保持一致。</strong></p>
@@ -41,7 +41,7 @@ flowchart LR
 
 ## 开始使用
 
-**3.12.7** 减少页面和接口请求在注册教学组件时的重复计算。组件定义变更后重新计算指纹。组件资源按大小上限读取，较大的资源优先用 OpenSSL 核验 SHA-256，也可使用 PHP 内置实现。
+**3.13.0** 可在 Markdown 中直接写带合并单元格的 HTML 表格（支持 `<caption>`、`<thead>`、`<tfoot>`、`rowspan`/`colspan` 与 `scope`），公式接口支持固定 MathJax 生成的普通两行 aligned 结构，并支持直接在 WordPress 原生编辑器应用包含标题、摘要与正文的候选。同时改进服务端文集下载、受控地图与组件登记校验、代码高亮滚动保持，并拆分前台语言包以减少非 MarkBridge 页面负载。
 
 **3.12.6** 修复原生编辑器读取组件小数参数时的字节变化，让未修改的文章正常载入逐项审阅；只读来源仍可预览，采用和保存继续分别检查写权限。
 

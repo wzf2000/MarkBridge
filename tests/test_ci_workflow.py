@@ -223,6 +223,10 @@ class PipelineCoverage(unittest.TestCase):
         )
         for group in pipeline.GROUPS:
             self.assertIn("group: " + group, workflow)
+        install = workflow.split("      - name: Install pinned browsers for this group\n", 1)[1]
+        install = install.split("\n      - ", 1)[0]
+        self.assertRegex(install, r"(?m)^        timeout-minutes: [1-9][0-9]*$")
+        self.assertIn("npx playwright install --with-deps", install)
         self.assertIn("--retries=0 --reporter=line,json", workflow)
         self.assertNotIn("--shard", workflow)
         config = (ROOT / "playwright.config.cjs").read_text()

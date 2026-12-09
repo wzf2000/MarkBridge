@@ -1,0 +1,13 @@
+{
+  "source": "<table><caption>观测记录</caption><thead><tr><th colspan=\"2\" scope=\"colgroup\">春汛</th></tr></thead><tbody><tr><th rowspan=\"0\" scope=\"rowgroup\">上游</th><td>上午</td></tr><tr><td>下午</td></tr></tbody><tbody><tr><td rowspan=\"02\">下游</td><td>晴</td></tr><tr><td>雨</td></tr></tbody><tfoot><tr><th scope=\"row\">合计</th><td>4</td></tr></tfoot></table>\n",
+  "invalidCells": [
+    "<td colspan=\"0\">A</td>",
+    "<td colspan=\"1001\">A</td>",
+    "<th rowspan=\"65535\">A</th>",
+    "<th rowspan=\"1.5\">A</th>",
+    "<td rowspan=\"-1\">A</td>",
+    "<td rowspan=\"\">A</td>",
+    "<td scope=\"row\">A</td>",
+    "<th scope=\"section\">A</th>"
+  ]
+}

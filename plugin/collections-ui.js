@@ -329,6 +329,20 @@
     const a = document.getElementById('mbbc-actions');
     if (a) a.replaceWith(actions());
   }
+  function serverDownload() {
+    // Use the prepared artifact; catalog metadata also supports older snapshot responses.
+    const extension = job?.artifact?.extension ?? adapters[adapter]?.extension;
+    if (extension === 'pdf')
+      return { label: T('Download PDF'), filename: 'markbridge-collection.pdf' };
+    if (extension === 'epub')
+      return { label: T('Download EPUB'), filename: 'markbridge-collection.epub' };
+    if (extension === 'html')
+      return { label: T('Download HTML'), filename: 'markbridge-collection.html' };
+    return {
+      label: adapter === 'snapshot-v1' ? T('Download snapshot ZIP') : T('Download ZIP'),
+      filename: 'markbridge-collection.zip',
+    };
+  }
   function actions() {
     const n = el('div', undefined, { id: 'mbbc-actions', class: 'mbbc-actions' });
     const formatLabel = el('label', T('Export format')),
@@ -347,7 +361,9 @@
         ),
       );
     formats.value = adapter;
+    formats.disabled = loading !== null;
     formats.onchange = () => {
+      if (loading !== null) return;
       invalidate(false);
       adapter = formats.value;
       render();
@@ -553,7 +569,7 @@
         button(
           job.client
             ? client?.output?.downloadLabel || 'Download web book ZIP'
-            : 'Download snapshot ZIP',
+            : serverDownload().label,
           () =>
             run(
               async ({ cancelled }) => {
@@ -596,7 +612,7 @@
                     href,
                     download: job.client
                       ? client?.output?.filename || 'markbridge-webbook.zip'
-                      : 'markbridge-collection.zip',
+                      : serverDownload().filename,
                   });
                 document.body.append(a);
                 a.click();
@@ -957,7 +973,9 @@
           T(
             adapter === 'snapshot-v1'
               ? 'This ZIP is a fixed publication snapshot for an export adapter, not yet a complete reading website. Articles and resource bytes are checked again before confirmation and download.'
-              : 'Generate a complete offline web book in your browser, inspect its static preview, then confirm and download. Articles and resources are checked again before download.',
+              : clients.has(adapter) || adapters[adapter]?.client
+                ? 'Generate a complete offline web book in your browser, inspect its static preview, then confirm and download. Articles and resources are checked again before download.'
+                : 'This publication is prepared on the server. Review the snapshot scope, then confirm and download the selected format. Articles and resources are checked again before download.',
           ),
       ),
       actions(),
