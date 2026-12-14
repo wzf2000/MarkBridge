@@ -156,8 +156,10 @@ def generate(root, output, repository, sha):
         + f"| 修改已有文章，添加公式、任务列表或脚注 | [编辑与发布]({wiki}/Usage) |\n"
         + f"| 找不到按钮、无法保存或遇到冲突 | [常见问题]({wiki}/Troubleshooting) |\n"
         + f"| 在自己的站点安装或升级 | [安装与升级]({wiki}/Installation) |\n\n"
-        + "作者无需构建插件或管理服务器。管理员可上传正式发行 ZIP 安装插件，"
-        "但当前版本还需要单独配置 Linux 转换运行环境；尚不是仅上传 ZIP 就完成的安装。\n\n"
+        + "作者可直接在 WordPress 后台写作。管理员安装前请核对 WordPress 版本和 PHP 扩展。"
+        "新安装默认使用包内 PHP 转换器，启用插件后可在 **设置 → MarkBridge** 查看诊断结果。\n\n"
+        + "升级会保留原有转换方案。使用 Node 的站点还需检查"
+        + f"[Node 运行环境]({wiki}/Runtime)与目标版本是否匹配。\n\n"
         + "## 手册目录\n\n"
         + navigation
         + f"\n[下载插件](https://github.com/{repository}/releases) · "
