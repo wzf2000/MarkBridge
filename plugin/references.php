@@ -481,13 +481,23 @@ function mbb_references_private($value)
     $response->header('Vary', 'Cookie');
     return $response;
 }
-function mbb_references_final(int $id, string $hash, bool $edit = false): bool
+/** Return only the post verified by this read. No authority is cached across checks. */
+function mbb_references_verified_post(int $id, string $hash, bool $edit = false): ?WP_Post
 {
     mbb_references_fresh_user();
     $post = mbb_references_fresh_post($id);
-    return mbb_references_readable($post) &&
-        (!$edit || current_user_can('edit_post', $id)) &&
-        hash_equals($hash, mbb_references_pair_hash($post));
+    if (
+        !mbb_references_readable($post) ||
+        ($edit && !current_user_can('edit_post', $id)) ||
+        !hash_equals($hash, mbb_references_pair_hash($post))
+    ) {
+        return null;
+    }
+    return $post;
+}
+function mbb_references_final(int $id, string $hash, bool $edit = false): bool
+{
+    return mbb_references_verified_post($id, $hash, $edit) !== null;
 }
 function mbb_references_search($r)
 {

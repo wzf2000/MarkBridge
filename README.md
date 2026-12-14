@@ -4,7 +4,7 @@
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-818cf8"></a>
   <img alt="WordPress 7.1" src="https://img.shields.io/badge/WordPress-7.1-21759b">
   <img alt="PHP 8.2+" src="https://img.shields.io/badge/PHP-8.2%2B-777bb4">
-  <img alt="Version 3.13.0" src="https://img.shields.io/badge/version-3.13.0-818cf8">
+  <img alt="Version 3.13.1" src="https://img.shields.io/badge/version-3.13.1-818cf8">
 </p>
 
 <p align="center"><strong>用 Markdown 写作，用区块调整。保存时，让两种格式保持一致。</strong></p>
@@ -40,6 +40,8 @@ flowchart LR
 ```
 
 ## 开始使用
+
+**3.13.1** 减少文章中交互组件的重复查询。每次核验仍会重新读取文章，并检查当前用户、会话、可见性、内容版本和绑定源。
 
 **3.13.0** 可在 Markdown 中直接写带合并单元格的 HTML 表格（支持 `<caption>`、`<thead>`、`<tfoot>`、`rowspan`/`colspan` 与 `scope`），公式接口支持固定 MathJax 生成的普通两行 aligned 结构，并支持直接在 WordPress 原生编辑器应用包含标题、摘要与正文的候选。同时改进服务端文集下载、受控地图与组件登记校验、代码高亮滚动保持，并拆分前台语言包以减少非 MarkBridge 页面负载。
 
