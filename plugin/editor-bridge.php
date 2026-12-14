@@ -187,27 +187,7 @@ function mbb_error($code, $message, $status = 409)
 require_once __DIR__ . '/includes/conversion-errors.php';
 function mbb_convert($input)
 {
-    $diagnostics = mbb_runtime_diagnostics();
-    if (!$diagnostics['ok']) {
-        return mbb_error(
-            'runtime_incompatible',
-            mbb_t(
-                'The conversion runtime is unconfigured or incompatible with this plugin or WordPress. Original content was not written.',
-            ),
-            503,
-        );
-    }
-    $adapter_digest = mbb_block_adapter_digest();
-    $input['blockAdapters'] = mbb_block_adapter_snapshot();
-    $result = mbb_converter_dispatch($input);
-    if (!hash_equals($adapter_digest, mbb_block_adapter_digest())) {
-        return mbb_error(
-            'adapter_conflict',
-            mbb_t(
-                'Static block registrations changed during conversion. The candidate was not written.',
-            ),
-        );
-    }
+    $result = mbb_converter_dispatch($input, true);
     if (is_wp_error($result)) {
         return $result;
     }

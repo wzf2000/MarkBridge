@@ -59,7 +59,8 @@ function mbb_php_converter_diagnostics($smoke = false)
             ? mbb_t('Matches the verified WordPress 7.1 templates.')
             : mbb_t('The PHP converter has not been verified with this WordPress version.'),
     );
-    $manifest = json_decode(@file_get_contents(__DIR__ . '/../php-converter-manifest.json'), true);
+    $root = dirname(__DIR__) . '/';
+    $manifest = json_decode(@file_get_contents($root . 'php-converter-manifest.json'), true);
     $manifestOk =
         is_array($manifest) &&
         ($manifest['schema'] ?? null) === 2 &&
@@ -97,11 +98,21 @@ function mbb_php_converter_diagnostics($smoke = false)
                 str_contains($name, '..') ||
                 str_contains($name, '\\') ||
                 !is_string($digest) ||
-                !preg_match('/^[a-f0-9]{64}$/D', $digest) ||
-                is_link(__DIR__ . '/../' . $name) ||
-                !is_readable(__DIR__ . '/../' . $name) ||
-                !hash_equals($digest, hash_file('sha256', __DIR__ . '/../' . $name))
+                !preg_match('/^[a-f0-9]{64}$/D', $digest)
             ) {
+                $manifestOk = false;
+                break;
+            }
+            // Check the directory entry without following a final symlink.
+            // The actual read must succeed, even if the file just disappeared.
+            $file = $root . $name;
+            $stat = @lstat($file);
+            if (!$stat || ($stat['mode'] & 0170000) !== 0100000) {
+                $manifestOk = false;
+                break;
+            }
+            $actual = @hash_file('sha256', $file);
+            if (!is_string($actual) || !hash_equals($digest, $actual)) {
                 $manifestOk = false;
                 break;
             }
@@ -146,16 +157,16 @@ function mbb_php_converter_diagnostics($smoke = false)
     $compatible = true;
     try {
         $prefixes = ['MarkBridge\\Vendor\\ConverterV1\\'];
+        $sourceRoot = realpath($directory . '/scoped/src');
+        $vendorRoot = realpath($directory . '/scoped/vendor');
+        $compatible = $sourceRoot !== false && $vendorRoot !== false;
         foreach (
             array_merge(get_declared_classes(), get_declared_interfaces(), get_declared_traits())
             as $class
         ) {
             if (strncasecmp($class, 'MarkBridge\\Probe\\', strlen('MarkBridge\\Probe\\')) === 0) {
                 $path = (new ReflectionClass($class))->getFileName();
-                if (
-                    !is_string($path) ||
-                    dirname((string) realpath($path)) !== realpath($directory . '/scoped/src')
-                ) {
+                if (!is_string($path) || dirname((string) realpath($path)) !== $sourceRoot) {
                     $compatible = false;
                 }
                 continue;
@@ -167,7 +178,7 @@ function mbb_php_converter_diagnostics($smoke = false)
                         !is_string($path) ||
                         !str_starts_with(
                             (string) realpath($path),
-                            realpath($directory . '/scoped/vendor') . DIRECTORY_SEPARATOR,
+                            $vendorRoot . DIRECTORY_SEPARATOR,
                         )
                     ) {
                         $compatible = false;
@@ -227,23 +238,42 @@ function mbb_php_converter_diagnostics($smoke = false)
     ];
 }
 
-function mbb_converter_dispatch($input)
+function mbb_converter_dispatch($input, bool $document = false)
 {
     $backend = mbb_converter_backend();
-    if ($backend === 'node') {
-        return mbb_run_worker($input);
-    }
-    if ($backend !== 'php') {
+    if (!$document && $backend !== 'php' && $backend !== 'node') {
         return mbb_error(
             'conversion_backend',
             mbb_t('The conversion backend settings are invalid. Original content was not written.'),
             503,
         );
     }
-    if (!is_array($input)) {
+    if ($backend === 'php' && !is_array($input)) {
         return ['ok' => false, 'code' => 'REQUEST', 'message' => 'Invalid conversion request'];
     }
-    if (!mbb_php_converter_diagnostics()['ok']) {
+    // Both entry points verify PHP dependencies once per conversion. Never
+    // carry a successful check over to a later conversion, even in one request.
+    $runtime = $document && $backend === 'node' ? mbb_runtime() : null;
+    $ready = match ($backend) {
+        'php' => mbb_php_converter_diagnostics()['ok'],
+        'node' => !$document || mbb_runtime_diagnostics($runtime)['ok'],
+        default => false,
+    };
+    if (
+        $document &&
+        (!$ready ||
+            mbb_converter_backend() !== $backend ||
+            ($backend === 'node' && mbb_runtime() !== $runtime))
+    ) {
+        return mbb_error(
+            'runtime_incompatible',
+            mbb_t(
+                'The conversion runtime is unconfigured or incompatible with this plugin or WordPress. Original content was not written.',
+            ),
+            503,
+        );
+    }
+    if (!$ready) {
         return mbb_error(
             'conversion_backend',
             mbb_t(
@@ -252,8 +282,13 @@ function mbb_converter_dispatch($input)
             503,
         );
     }
-    $lock = mbb_runtime_lock();
-    if (!$lock) {
+    if ($document) {
+        $input['blockAdapters'] = mbb_block_adapter_snapshot();
+        $adapterDigest = hash('sha256', $input['blockAdapters']);
+    }
+    if ($backend === 'node') {
+        $result = mbb_run_worker($input, $runtime);
+    } elseif (!($lock = mbb_runtime_lock())) {
         return mbb_error(
             'busy',
             mbb_t(
@@ -261,11 +296,21 @@ function mbb_converter_dispatch($input)
             ),
             409,
         );
+    } else {
+        try {
+            $result = \MarkBridge\Probe\Worker::convert($input);
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
     }
-    try {
-        return \MarkBridge\Probe\Worker::convert($input);
-    } finally {
-        flock($lock, LOCK_UN);
-        fclose($lock);
+    if ($document && !hash_equals($adapterDigest, mbb_block_adapter_digest())) {
+        return mbb_error(
+            'adapter_conflict',
+            mbb_t(
+                'Static block registrations changed during conversion. The candidate was not written.',
+            ),
+        );
     }
+    return $result;
 }
