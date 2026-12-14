@@ -217,12 +217,18 @@ function sanitize_text_field($value)
 {
     return $value;
 }
-function mbb_runtime_diagnostics()
+function mbb_runtime()
 {
+    return '/isolated-markbridge-worker';
+}
+function mbb_runtime_diagnostics($candidate = null, $smoke = false)
+{
+    check($candidate === mbb_runtime(), 'The configured worker must be validated');
     return ['ok' => true];
 }
-function mbb_run_worker($input)
+function mbb_run_worker($input, $runtime = null)
 {
+    check($runtime === mbb_runtime(), 'The worker must use the validated path');
     global $worker_hook;
     if ($worker_hook) {
         $hook = $worker_hook;
