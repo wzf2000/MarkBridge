@@ -135,7 +135,7 @@ class WikiSyncTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             wiki.rewrite_markdown("[x](../../private.md)", "docs/USAGE.md", REPO, SHA)
 
-    def prepare(self, root):
+    def prepare(self, root, version="1.2.0"):
         source = root / "source"
         for name in wiki.PAGES:
             file = source / name
@@ -143,7 +143,7 @@ class WikiSyncTests(unittest.TestCase):
             file.write_text("# 用户指南\n", encoding="utf-8")
         # Never selected just because it exists in docs.
         (source / "docs/private.md").write_text("private", encoding="utf-8")
-        (source / "package.json").write_text(json.dumps({"version": "1.2.0"}))
+        (source / "package.json").write_text(json.dumps({"version": version}))
         staging = root / "staging"
         wiki.generate(source, staging, REPO, SHA)
         target = root / "wiki"
@@ -174,6 +174,15 @@ class WikiSyncTests(unittest.TestCase):
             self.assertIn("### 管理站点", home)
             self.assertIn("/wiki/Runtime", home)
             self.assertIn("### 开始使用", (staging / "_Sidebar.md").read_text())
+
+    def test_home_distinguishes_new_installations_from_node_upgrades(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            staging, _ = self.prepare(Path(tmp), version="3.13.2")
+            home = (staging / "Home.md").read_text()
+            self.assertIn("新安装默认使用包内 PHP 转换器", home)
+            self.assertIn("升级会保留原有转换方案", home)
+            self.assertIn(f"[Node 运行环境](https://github.com/{REPO}/wiki/Runtime)", home)
+            self.assertNotIn("还需要单独配置 Linux 转换运行环境", home)
 
     def test_apply_idempotence_and_unrelated_pages(self):
         with tempfile.TemporaryDirectory() as tmp:
