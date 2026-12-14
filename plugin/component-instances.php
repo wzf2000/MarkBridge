@@ -66,19 +66,22 @@ function markbridge_component_instance_snapshot(
             'version' => $version,
             'user' => get_current_user_id(),
             'session' => hash('sha256', wp_get_session_token()),
-            'token' => mbb_token($pair['post']),
+            'token' => $pair['expected'],
             'source' => $source,
             'provider' => markbridge_teaching_component_fingerprint($component, $provider),
             'projection' => mbb_component_projection_fingerprint($component, $version),
             'params' => $params,
         ];
         $identity['stamp'] = hash_hmac('sha256', mbb_component_json($identity), wp_salt('auth'));
+        // The last read refreshes both the user and the post. Check the token and
+        // binding against this same version, without evicting the post twice more.
+        $verified = mbb_references_verified_post($postId, $pair['hash']);
         if (
-            !mbb_references_final($postId, $pair['hash']) ||
+            !$verified ||
             get_current_user_id() !== $identity['user'] ||
             !hash_equals($identity['session'], hash('sha256', wp_get_session_token())) ||
-            !hash_equals($identity['token'], mbb_token(mbb_references_fresh_post($postId))) ||
-            mbb_references_source_digest(mbb_references_fresh_post($postId), true) !== $source
+            !hash_equals($identity['token'], mbb_token($verified)) ||
+            mbb_references_source_digest($verified, true) !== $source
         ) {
             throw new RuntimeException('unavailable');
         }

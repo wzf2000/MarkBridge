@@ -8,15 +8,19 @@ function mbb_references_snapshot($id)
     return [
         'post' => (object) ['post_content' => 'synthetic', 'post_content_filtered' => 'source'],
         'hash' => 'pair',
+        'expected' => $GLOBALS['token'],
     ];
 }
-function mbb_references_final(...$args)
+function mbb_references_verified_post($id, $hash)
 {
-    return $GLOBALS['readable'];
-}
-function mbb_references_fresh_post($id)
-{
-    return (object) ['post_content_filtered' => 'source'];
+    $GLOBALS['final_reads']++;
+    if (isset($GLOBALS['on_verify'])) {
+        $GLOBALS['on_verify']();
+    }
+    if (!$GLOBALS['readable'] || $hash !== $GLOBALS['pair_hash']) {
+        return null;
+    }
+    return (object) ['post_content_filtered' => 'source', 'fresh' => true];
 }
 function parse_blocks($text)
 {
@@ -57,8 +61,9 @@ function wp_get_session_token()
 {
     return $GLOBALS['session'];
 }
-function mbb_token(...$args)
+function mbb_token($post)
 {
+    instance_check(!empty($post->fresh), 'Expected a final read before the token check');
     return $GLOBALS['token'];
 }
 function markbridge_teaching_component_fingerprint(...$args)
@@ -80,6 +85,8 @@ function instance_check($ok, $message)
         throw new RuntimeException($message);
     }
 }
+$GLOBALS['final_reads'] = 0;
+$GLOBALS['pair_hash'] = 'pair';
 $GLOBALS['readable'] = true;
 $GLOBALS['user'] = 1;
 $GLOBALS['session'] = 'session';
@@ -107,6 +114,32 @@ $GLOBALS['blocks'] = [['blockName' => 'core/group', 'innerBlocks' => [$block]]];
 try {
     $s = markbridge_component_instance_snapshot(17, 'instance', 'fixture', '0.1.0');
     instance_check(markbridge_component_instance_final($s), 'Valid snapshot rejected');
+    instance_check($GLOBALS['final_reads'] === 2, 'Expected one fresh final read per verification');
+    foreach (
+        [
+            'readable' => false,
+            'token' => 'new-version',
+            'user' => 19,
+            'session' => 'changed',
+            'source' => 'new-source',
+            'pair_hash' => 'new-pair',
+        ]
+        as $key => $changed
+    ) {
+        $old = $GLOBALS[$key];
+        $GLOBALS['on_verify'] = static function () use ($key, $changed) {
+            $GLOBALS[$key] = $changed;
+        };
+        $rejected = false;
+        try {
+            markbridge_component_instance_snapshot(17, 'instance', 'fixture', '0.1.0');
+        } catch (RuntimeException $e) {
+            $rejected = $e->getMessage() === 'unavailable';
+        }
+        unset($GLOBALS['on_verify']);
+        $GLOBALS[$key] = $old;
+        instance_check($rejected, 'Accepted change during verification: ' . $key);
+    }
     foreach (
         ['params' => (object) ['x' => 2], 'token' => 'forged', 'user' => 2, 'session' => 'forged']
         as $key => $value
