@@ -1,8 +1,8 @@
 # 安装与升级
 
-本文适用于 MarkBridge **3.0.1 正式稳定版** 源码与安装包。普通作者只需使用后台编辑器，不需要构建插件；管理员从 GitHub Releases 下载对应版本的插件 ZIP 后上传并启用。已安装其他版本时请阅读对应标签的文档。
+安装和升级由管理员完成。站点已启用 MarkBridge 时，普通作者无需构建插件，可直接按[快速开始](GETTING-STARTED.md)导入文稿。
 
-正式安装包与源码包由 GitHub Releases 提供；请核对版本和摘要。
+仓库版本见 [README](../README.md) 顶部或仓库根目录 `package.json` 的 `version` 字段。如果所选发行版与仓库版本不同，请通过所选发行版的 `v<版本>` 标签查看 `docs/INSTALL.md`。
 
 ## 安装前确认
 
@@ -17,7 +17,7 @@
 
 ## 1. 下载插件安装包
 
-打开 [GitHub Releases](https://github.com/wzf2000/MarkBridge/releases)，下载所选版本的插件附件 **`markbridge-<版本>.zip`**，候选附件标记为 Pre-release。
+在 [GitHub Releases](https://github.com/wzf2000/MarkBridge/releases) 选择正式发行版，下载同一版本的插件附件 **`markbridge-<版本>.zip`** 和校验文件 `markbridge-<版本>.zip.sha256`。确认安装包的 SHA-256 与校验文件中的摘要一致后再上传。标有 **Pre-release** 的是预发布版。
 
 GitHub 自动生成的 **Source code (zip)**／**Source code (tar.gz)** 是开发源码，缺少构建资源，不是后台上传的安装包。不要以源码归档代替插件 ZIP。
 
