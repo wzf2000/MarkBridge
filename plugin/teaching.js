@@ -343,28 +343,34 @@
         select(panels[next], true);
         tabs[next].focus();
       });
+      const copyLabel = F(
+        T('Copy all code in this tab (%1$s)'),
+        values[index].title || tab.textContent,
+      );
+      let copyEpoch = 0;
+      // A manual fallback belongs to a single copy action and line selection.
+      function resetCopy() {
+        copyControls.querySelector('textarea')?.remove();
+        status.textContent = '';
+        return ++copyEpoch;
+      }
+      const copyCurrent = (epoch) =>
+        epoch === copyEpoch && panel.isConnected && !panel.hidden && panel.getClientRects().length;
       const copyControls = generated(),
-        copy = button(T('Copy ') + tab.textContent, async () => {
+        copy = button(copyLabel, async () => {
+          const epoch = resetCopy();
           try {
             await navigator.clipboard.writeText(values[index].code);
-            copy.setAttribute('aria-label', T('Copied ') + tab.textContent);
-            copy.title = T('Copied ') + tab.textContent;
-            status.textContent = T('Copied');
+            if (copyCurrent(epoch)) status.textContent = T('Copied all code in this tab');
           } catch {
-            let area = copyControls.querySelector('textarea');
-            if (!area) {
-              area = document.createElement('textarea');
-              area.readOnly = true;
-              area.setAttribute(
-                'aria-label',
-                T('Code text for manual copying (newlines may be normalized)'),
-              );
-              copyControls.append(area);
-            }
+            if (!copyCurrent(epoch)) return;
+            const area = document.createElement('textarea');
+            area.readOnly = true;
             area.setAttribute(
               'aria-label',
-              T('Code text for manual copying (newlines may be normalized)'),
+              copyLabel + ' · ' + T('Code text for manual copying (newlines may be normalized)'),
             );
+            copyControls.append(area);
             area.value = values[index].code;
             area.focus();
             area.select();
@@ -374,7 +380,7 @@
       const status = document.createElement('span');
       status.className = 'mbb-code-status';
       status.setAttribute('role', 'status');
-      copyIcon(copy, T('Copy ') + tab.textContent);
+      copyIcon(copy, copyLabel);
       copyControls.classList.add('mbb-code-panel-tools');
       copyControls.append(copy, status);
       const summary = panel.querySelector('.mbb-code-line-summary');
@@ -400,6 +406,7 @@
           anchor = start,
           selected = null;
         const share = button(T('Copy line link'), async () => {
+          const epoch = resetCopy();
           const range = selected || [start, start];
           const hash =
             '#mbb-code/' +
@@ -411,25 +418,23 @@
             (range[1] === range[0] ? '' : '-L' + range[1]);
           try {
             await navigator.clipboard.writeText(new URL(hash, location.href).href);
-            status.textContent = T('Line link copied');
+            if (copyCurrent(epoch)) status.textContent = T('Line link copied');
           } catch {
-            let area = copyControls.querySelector('textarea');
-            if (!area) {
-              area = document.createElement('textarea');
-              area.readOnly = true;
-              copyControls.append(area);
-            }
-            area.setAttribute('aria-label', T('Copy line link'));
+            if (!copyCurrent(epoch)) return;
+            const area = document.createElement('textarea');
+            area.readOnly = true;
+            copyControls.append(area);
+            area.setAttribute('aria-label', share.title);
             area.value = new URL(hash, location.href).href;
             area.focus();
             area.select();
-            status.textContent = T('Copy line link');
+            status.textContent = share.title;
           }
         });
         share.className = 'mbb-code-line-share';
         share.textContent = '';
-        share.setAttribute('aria-label', T('Copy line link'));
-        share.title = T('Copy line link');
+        const scope = document.createElement('span');
+        scope.setAttribute('role', 'status');
         copyControls.append(share);
         code.dataset.mbbCodeLines = '';
         code.style.setProperty(
@@ -445,6 +450,22 @@
               return n >= a && n <= b;
             });
         const draw = () => {
+          resetCopy();
+          const [from, to] = selected || [start, start];
+          const linkLabel =
+            from === to
+              ? F(T('Copy link to line %1$s'), from)
+              : F(T('Copy link to lines %1$s–%2$s'), from, to);
+          share.setAttribute('aria-label', linkLabel);
+          share.title = linkLabel;
+          scope.textContent =
+            from === to
+              ? F(T('Copy includes all code in this tab. The link points to line %1$s.'), from)
+              : F(
+                  T('Copy includes all code in this tab. The link points to lines %1$s–%2$s.'),
+                  from,
+                  to,
+                );
           const rows = lines.slice(windowStart, shown).map((text, offset) => {
             const i = windowStart + offset;
             const n = start + i,
@@ -523,8 +544,6 @@
           more.hidden = shown >= lines.length;
           earlier.hidden = windowStart === 0;
           if (highlights) highlights.hidden = outsideHighlight() === null;
-          lineNavigation.hidden =
-            more.hidden && earlier.hidden && (!highlights || highlights.hidden);
           windowHint.textContent =
             lines.length > 400
               ? F(
@@ -534,7 +553,7 @@
                 )
               : '';
         };
-        lineNavigation.append(earlier, more, windowHint);
+        lineNavigation.append(scope, earlier, more, windowHint);
         const highlights = value.highlights
           ? button(T('Go to highlighted lines'), () => {
               const n = outsideHighlight();

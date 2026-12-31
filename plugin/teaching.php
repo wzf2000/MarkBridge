@@ -13,11 +13,22 @@ require_once __DIR__ . '/code-runner-static.php';
 // JSON decoding still yields exactly the same configuration and original code bytes.
 function mbb_code_tabs_config_json(array $config): string
 {
-    return preg_replace_callback(
-        '/"(?:[^"\\\\]|\\\\.)*"/s',
-        static fn($match) => str_replace('[', '\\u005b', $match[0]),
-        mbb_component_json($config),
-    );
+    $json = mbb_component_json($config, JSON_THROW_ON_ERROR);
+    // JSON punctuation is ASCII. Skip each escape pair so escaped quotes stay inside strings.
+    $inside = false;
+    $start = 0;
+    $out = '';
+    for ($i = 0, $length = strlen($json); $i < $length; ++$i) {
+        if ($json[$i] === '\\') {
+            ++$i;
+        } elseif ($json[$i] === '"') {
+            $inside = !$inside;
+        } elseif ($inside && $json[$i] === '[') {
+            $out .= substr($json, $start, $i - $start) . '\u005b';
+            $start = $i + 1;
+        }
+    }
+    return $start ? $out . substr($json, $start) : $json;
 }
 // Derived labels use the current locale; canonical paired markup remains locale independent.
 function mbb_code_tabs_summary_text(int $startLine, string $highlights): string
@@ -249,9 +260,10 @@ add_filter(
                 $block,
             );
         }
-        return preg_replace(
+        return preg_replace_callback(
             '/^(\s*)<div\b/',
-            '$1<div data-mbb-teaching="' .
+            static fn($match) => $match[1] .
+                '<div data-mbb-teaching="' .
                 esc_attr($kind) .
                 '" data-mbb-teaching-config="' .
                 esc_attr(

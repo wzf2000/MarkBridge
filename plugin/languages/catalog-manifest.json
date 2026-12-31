@@ -6,8 +6,8 @@
     "markbridge-zh_CN-mbb-editor-ui.json": "9cd2e1301c4eae6a0b66bf1d37ce33db027b93d5c16a3fa0dbfae92af1fc5950",
     "markbridge-zh_CN-mbb-emoji.json": "9cd2e1301c4eae6a0b66bf1d37ce33db027b93d5c16a3fa0dbfae92af1fc5950",
     "markbridge-zh_CN-mbb-export-ui.json": "9cd2e1301c4eae6a0b66bf1d37ce33db027b93d5c16a3fa0dbfae92af1fc5950",
-    "markbridge-zh_CN-mbb-i18n-frontend.json": "b3ea50f8abc8573ced2878a9c0c811c86c567d5800c064cebf79869996dc570a",
-    "markbridge-zh_CN-mbb-i18n.json": "fbbdf6e481458295d0a174d034d44fb81a2d3d3e5311fc324a349aa8ad0b134b",
+    "markbridge-zh_CN-mbb-i18n-frontend.json": "2fb3bc9d95a2c47b6b2472dd5fa6c37718cb064f0ab1600586b118b4496256fc",
+    "markbridge-zh_CN-mbb-i18n.json": "0be2f95d6cfb29ca0731a7771e9aa9020759dc728c2d87d4e5c9964e3a173abe",
     "markbridge-zh_CN-mbb-kernel.json": "9cd2e1301c4eae6a0b66bf1d37ce33db027b93d5c16a3fa0dbfae92af1fc5950",
     "markbridge-zh_CN-mbb-local-recovery.json": "9cd2e1301c4eae6a0b66bf1d37ce33db027b93d5c16a3fa0dbfae92af1fc5950",
     "markbridge-zh_CN-mbb-math-explorer.json": "9cd2e1301c4eae6a0b66bf1d37ce33db027b93d5c16a3fa0dbfae92af1fc5950",
@@ -18,10 +18,10 @@
     "markbridge-zh_CN-mbb-revisions-ui.json": "9cd2e1301c4eae6a0b66bf1d37ce33db027b93d5c16a3fa0dbfae92af1fc5950",
     "markbridge-zh_CN-mbb-static-export.json": "9cd2e1301c4eae6a0b66bf1d37ce33db027b93d5c16a3fa0dbfae92af1fc5950",
     "markbridge-zh_CN-mbb-teaching.json": "9cd2e1301c4eae6a0b66bf1d37ce33db027b93d5c16a3fa0dbfae92af1fc5950",
-    "markbridge-zh_CN.mo": "4f41cd64a31d1734f05ed2982a29e27ad1a1bfb03b76ec258d0b245606ce1c52",
-    "markbridge-zh_CN.po": "479adb037faf40588fe355284309ae5ffdaf1dabf5f84575500257bb6c66546e",
-    "markbridge.pot": "8fad7ce83accbf9eb12d1b185f40fffc0960e68cf18161c2b1ebec523abbbf19"
+    "markbridge-zh_CN.mo": "5659084a74cd11c8f282b2b3b72918111dd363b1db4a60147a581e1f17c1684d",
+    "markbridge-zh_CN.po": "2b7474d28d61ae423c5919cdd45729d55f62410e2276d4069d2f47ff8a315c34",
+    "markbridge.pot": "329aca2e2b9d854b37ccd61e9e2d4a6fe6b400633f31a07bce1749055364d07e"
   },
   "schema": 1,
-  "sourceSha256": "52a0a8964f8e1244b6c2085417e88461ba1dfba65619d3b01ded67b498c6f136"
+  "sourceSha256": "9bc6338832a80c5273cf8e193204f1eca42b55af196f0537ae205febd84539e5"
 }

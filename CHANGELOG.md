@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.13.3
+
+- 修复长代码页签在预览和文章中无法打开的问题，保留引号、反斜杠、缩进与换行。无需重存文章。
+- 复制按钮始终复制当前页签的全部代码。行链接指向选中范围，未选时指向起始行。改选后不再显示过期的手动复制内容。
+- Long code tabs now open in previews and posts. Quotes, backslashes, indentation and line endings are preserved without resaving the article.
+- Copy takes all code in the active tab. Line links point to the selected range or the first line. Changing the selection clears stale manual copy results.
+
 ## 3.13.2
 
 - PHP 转换器每次转换只遍历一次依赖清单，减少受目录访问限制的服务器上的文件检查。每次仍校验文件类型和 SHA-256，缺失、替换为链接或内容不符时停止转换。交互组件继续重新检查当前身份、会话和文章版本。

@@ -127,7 +127,9 @@ test('copy uses exact config CRLF without competing Prism copy; failed clipboard
   await expect(page.locator('#ordinary-code').locator('..').locator('.toolbar button')).toHaveCount(
     1,
   );
-  await page.getByRole('button', { name: '复制 JavaScript', exact: true }).click();
+  await page
+    .getByRole('button', { name: '复制当前页签的全部代码（JavaScript）', exact: true })
+    .click();
   expect(await page.evaluate(() => window.copied)).toBe(tabs[0].code);
   await page.evaluate(() =>
     Object.defineProperty(navigator, 'clipboard', {
@@ -139,9 +141,13 @@ test('copy uses exact config CRLF without competing Prism copy; failed clipboard
       },
     }),
   );
-  await page.getByRole('button', { name: '已复制 JavaScript', exact: true }).click();
+  await page
+    .getByRole('button', { name: '复制当前页签的全部代码（JavaScript）', exact: true })
+    .click();
   await expect(
-    page.getByRole('textbox', { name: '代码文本手动复制（换行可能规范化）' }),
+    page.getByRole('textbox', {
+      name: '复制当前页签的全部代码（JavaScript） · 代码文本手动复制（换行可能规范化）',
+    }),
   ).toHaveValue(tabs[0].code.replaceAll('\r\n', '\n'));
   await expect(page.getByRole('button', { name: /下载原代码/ })).toHaveCount(0);
   expect(await page.locator('article').evaluate((n) => n.scrollWidth <= n.clientWidth + 1)).toBe(
@@ -427,20 +433,22 @@ test('v2 displayed line ranges keep original bytes and a bounded window across h
       },
     }),
   );
-  await page.getByRole('button', { name: '复制行链接', exact: true }).click();
-  const manualLink = page.getByRole('textbox', { name: '复制行链接', exact: true });
+  await page.getByRole('button', { name: '复制第 821–823 行的链接', exact: true }).click();
+  const manualLink = page.getByRole('textbox', { name: '复制第 821–823 行的链接', exact: true });
   await expect(manualLink).toBeVisible();
   await expect(manualLink).toHaveValue(
     new URL('#mbb-code/line-group/long-code/L821-L823', page.url()).href,
   );
-  await page.getByRole('button', { name: '复制 Python', exact: true }).click();
+  await page
+    .getByRole('button', { name: '复制当前页签的全部代码（long.py）', exact: true })
+    .click();
   const manualCode = page.getByRole('textbox', {
-    name: '代码文本手动复制（换行可能规范化）',
+    name: '复制当前页签的全部代码（long.py） · 代码文本手动复制（换行可能规范化）',
     exact: true,
   });
   await expect(manualCode).toBeVisible();
   await expect(manualCode).toHaveValue(values[0].code.replace(/\r\n/g, '\n'));
-  await page.getByRole('button', { name: '复制行链接', exact: true }).click();
+  await page.getByRole('button', { name: '复制第 821–823 行的链接', exact: true }).click();
   await expect(manualLink).toBeVisible();
   await expect(page.locator('#long-code textarea')).toHaveCount(1);
 });
@@ -471,7 +479,7 @@ test('v2 compact actions leave a long title readable and keep the static summary
   await load(page, true, '<style>article{max-width:260px;margin-inline:auto}</style>' + body);
   await expect(page.locator('.mbb-code-line-summary')).toBeHidden();
   await expect(page.getByRole('button', { name: '跳到重点行', exact: true })).toBeHidden();
-  const link = page.getByRole('button', { name: '复制行链接', exact: true });
+  const link = page.getByRole('button', { name: '复制第 120 行的链接', exact: true });
   await expect(link).toBeVisible();
   await expect(link).toHaveText('');
   const geometry = await page.locator('#titled-code').evaluate((panel) => {
