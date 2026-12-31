@@ -71,7 +71,9 @@ for (const prismFirst of [false, true])
     await expect(page.locator('pre.wp-block-mbb-code .token.keyword').first()).toBeVisible();
     await expect(page.locator('#literal-tabs .toolbar')).toHaveCount(0);
     await expect(page.locator('#first .mbb-code-line-number')).toHaveCount(3);
-    await expect(page.getByRole('button', { name: '复制 JavaScript', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: '复制当前页签的全部代码（JavaScript）', exact: true }),
+    ).toBeVisible();
     expect(await page.locator('pre.wp-block-mbb-code code').first().textContent()).toBe(
       fixture.code,
     );
@@ -80,14 +82,18 @@ for (const prismFirst of [false, true])
     expect(await page.locator('pre.wp-block-preformatted').textContent()).toBe(
       '[mbb_literal_fixture]',
     );
-    await page.getByRole('button', { name: '复制 JavaScript', exact: true }).click();
+    await page
+      .getByRole('button', { name: '复制当前页签的全部代码（JavaScript）', exact: true })
+      .click();
     expect(await page.evaluate(() => window.copied)).toBe(fixture.code);
     const ordinary = page.locator('pre.wp-block-mbb-code').first().locator('..');
     await ordinary.getByRole('button', { name: 'Copy', exact: true }).click();
     expect(await page.evaluate(() => window.copied)).toBe(fixture.code);
     await page.locator('#first .mbb-code-line-number[data-line="1"]').click();
     await expect(page).toHaveURL(/#mbb-code\/literal-tabs\/first\/L1$/);
-    await expect(page.getByRole('button', { name: '复制行链接', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: '复制第 1 行的链接', exact: true }),
+    ).toBeVisible();
     await page.getByRole('tab', { name: 'Python', exact: true }).click();
     await expect(page.locator('#second')).toBeVisible();
     expect(await page.locator('#second code').textContent()).toContain('[mbb_literal_fixture]');

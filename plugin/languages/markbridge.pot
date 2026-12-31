@@ -2136,6 +2136,10 @@ msgid "Copied "
 msgstr ""
 
 #: plugin/i18n.js
+msgid "Copied all code in this tab"
+msgstr ""
+
+#: plugin/i18n.js
 msgid "Copy"
 msgstr ""
 
@@ -2152,6 +2156,11 @@ msgstr ""
 msgid "Copy TeX"
 msgstr ""
 
+#, php-format
+#: plugin/i18n.js
+msgid "Copy all code in this tab (%1$s)"
+msgstr ""
+
 #: plugin/i18n.js
 msgid "Copy as a new activity"
 msgstr ""
@@ -2164,8 +2173,28 @@ msgstr ""
 msgid "Copy identity metadata"
 msgstr ""
 
+#, php-format
+#: plugin/i18n.js
+msgid "Copy includes all code in this tab. The link points to line %1$s."
+msgstr ""
+
+#, php-format
+#: plugin/i18n.js
+msgid "Copy includes all code in this tab. The link points to lines %1$s–%2$s."
+msgstr ""
+
 #: plugin/i18n.js
 msgid "Copy line link"
+msgstr ""
+
+#, php-format
+#: plugin/i18n.js
+msgid "Copy link to line %1$s"
+msgstr ""
+
+#, php-format
+#: plugin/i18n.js
+msgid "Copy link to lines %1$s–%2$s"
 msgstr ""
 
 #: plugin/i18n.js

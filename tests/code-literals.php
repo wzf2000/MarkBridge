@@ -16,6 +16,7 @@ spl_autoload_register(static function ($class) use ($root) {
         }
     }
 });
+require_once $root . '/wp-includes/html-api/html5-named-character-references.php';
 // Only site context/charset are synthetic. Parsing, shortcode dispatch and escaping are core.
 function wp_allowed_protocols()
 {
@@ -232,6 +233,25 @@ $quoted = ['tabs' => [['code' => "\\\"[mbb_literal_fixture]\\u005b", 'title' => 
 literal_assert(
     json_decode(mbb_code_tabs_config_json($quoted), true) === $quoted,
     'JSON quoted/backslash text changed',
+);
+// A lesson with several hundred numbered rows must retain the entire tab, not only its visible window.
+$lesson = $config;
+$lesson['tabs'][0]['code'] = '';
+for ($line = 1; $line <= 415; ++$line) {
+    $lesson['tabs'][0]['code'] .= "\tprint(\"第 {$line} 行\", groups[2], \"docs\\\\notes\")  \n";
+}
+$lessonJson = mbb_code_tabs_config_json($lesson);
+literal_assert(json_decode($lessonJson, true) === $lesson, 'The complete lesson must round-trip');
+literal_assert(!str_contains($lessonJson, 'groups['), 'Preserve literal shortcode escaping');
+$lessonView = apply_filters('render_block', '<div></div>', [
+    'blockName' => 'mbb/code-tabs',
+    'attrs' => $lesson,
+]);
+$lessonTag = new WP_HTML_Tag_Processor($lessonView);
+literal_assert($lessonTag->next_tag('DIV'), 'Missing code tab');
+literal_assert(
+    json_decode($lessonTag->get_attribute('data-mbb-teaching-config'), true) === $lesson,
+    'Quoted text, backslashes, indentation and line endings must survive rendering',
 );
 // Real early WordPress embed dispatch; only post/dimensions context is synthetic.
 function get_post()

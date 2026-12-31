@@ -2136,6 +2136,10 @@ msgid "Copied "
 msgstr "已复制 "
 
 #: plugin/i18n.js
+msgid "Copied all code in this tab"
+msgstr "已复制当前页签的全部代码"
+
+#: plugin/i18n.js
 msgid "Copy"
 msgstr "复制"
 
@@ -2152,6 +2156,11 @@ msgstr "复制%1$s代码"
 msgid "Copy TeX"
 msgstr "复制 TeX"
 
+#, php-format
+#: plugin/i18n.js
+msgid "Copy all code in this tab (%1$s)"
+msgstr "复制当前页签的全部代码（%1$s）"
+
 #: plugin/i18n.js
 msgid "Copy as a new activity"
 msgstr "复制为新活动"
@@ -2164,9 +2173,29 @@ msgstr "复制诊断摘要"
 msgid "Copy identity metadata"
 msgstr "身份元数据"
 
+#, php-format
+#: plugin/i18n.js
+msgid "Copy includes all code in this tab. The link points to line %1$s."
+msgstr "复制会包含当前页签的全部代码。链接指向第 %1$s 行。"
+
+#, php-format
+#: plugin/i18n.js
+msgid "Copy includes all code in this tab. The link points to lines %1$s–%2$s."
+msgstr "复制会包含当前页签的全部代码。链接指向第 %1$s–%2$s 行。"
+
 #: plugin/i18n.js
 msgid "Copy line link"
 msgstr "复制行链接"
+
+#, php-format
+#: plugin/i18n.js
+msgid "Copy link to line %1$s"
+msgstr "复制第 %1$s 行的链接"
+
+#, php-format
+#: plugin/i18n.js
+msgid "Copy link to lines %1$s–%2$s"
+msgstr "复制第 %1$s–%2$s 行的链接"
 
 #: plugin/i18n.js
 msgid "Copy revision content into the current identity"
