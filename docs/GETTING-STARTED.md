@@ -1,6 +1,8 @@
 # 快速开始
 
-本文适用于 MarkBridge **3.0.0 正式稳定版**，带你把电脑上的 `.md` 文件导入 WordPress，保存为草稿，再添加封面并发布。你需要一个已经配置好 MarkBridge 的站点和可以创建文章的账号；如果后台没有插件入口，请先让管理员按[安装与升级](INSTALL.md)完成配置。
+本指南介绍如何把电脑上的 `.md` 文件导入 WordPress，保存为草稿，再添加封面并发布。你需要一个已启用 MarkBridge 的站点和可以创建文章的账号。如果后台没有插件入口，请先让管理员按[安装与升级](INSTALL.md)完成配置。
+
+如果站点安装的版本与 [README](../README.md) 顶部标出的版本不同，请在 [GitHub Releases](https://github.com/wzf2000/MarkBridge/releases) 中找到已安装的版本，通过对应标签查看 `docs/GETTING-STARTED.md`。
 
 普通 `.md` 上传读取正文；版本化 Front Matter 只提出元数据，须逐项选择并预览后确认应用。本地图片须走单独的 ZIP 导入流程，详见[编辑与发布](USAGE.md)。MarkBridge 不会把电脑上的文件绑定为服务器源文件，也不会自动更新原文件；以后修改文章，需要手动保存，或再次导入新版 Markdown。
 
