@@ -197,7 +197,40 @@
     node.setAttribute('tabindex', '-1');
     node.focus({ preventScroll: true });
   }
-  function hash() {
+  // On a new line URL, reader preferences can still reflow all preceding paragraphs.
+  // Align once after startup, without following a reader who has already moved on.
+  function positionCodeLine(row, initial) {
+    if (!row) return;
+    if (!initial || document.readyState === 'complete') {
+      row.scrollIntoView({ block: 'center' });
+      return;
+    }
+    const fragment = location.hash;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const cancel = () => controller.abort();
+    for (const type of [
+      'pointerdown',
+      'touchstart',
+      'wheel',
+      'keydown',
+      'hashchange',
+      'pagehide',
+    ]) {
+      window.addEventListener(type, cancel, { capture: true, passive: true, signal });
+    }
+    const align = () =>
+      requestAnimationFrame(() => {
+        if (signal.aborted) return;
+        cancel();
+        if (fragment !== location.hash || !row.isConnected || !row.getClientRects().length) return;
+        row.scrollIntoView({ block: 'center', behavior: 'instant', inline: 'nearest' });
+      });
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', align, { once: true, signal });
+    } else align();
+  }
+  function hash(initial = false) {
     let id;
     try {
       id = decodeURIComponent(location.hash.slice(1));
@@ -212,7 +245,7 @@
       if (m)
         codeGroups
           .get(document.getElementById(m[1]))
-          ?.line(m[2], Number(m[3]), Number(m[4] || m[3]));
+          ?.line(m[2], Number(m[3]), Number(m[4] || m[3]), initial);
       return;
     }
     if (id) {
@@ -601,15 +634,16 @@
     controls.append(list);
     node.prepend(controls);
     codeGroups.set(node, {
-      line: (id, first, last) => {
+      line: (id, first, last, initial) => {
         const index = values.findIndex((v) => v.id === id);
         if (index < 0 || !lineViews[index]?.(first, last)) return false;
         revealTarget(panels[index]);
         select(panels[index], false);
         measureStageBars();
-        panels[index]
-          .querySelector('.mbb-code-line[data-line="' + first + '"]')
-          ?.scrollIntoView({ block: 'center' });
+        positionCodeLine(
+          panels[index].querySelector('.mbb-code-line[data-line="' + first + '"]'),
+          initial,
+        );
         return true;
       },
       select,
@@ -1058,7 +1092,7 @@
   init();
   measureStageBars();
   restore(history.state);
-  hash();
+  hash(true);
   record(true);
   window.addEventListener('hashchange', () => {
     if (location.hash.startsWith('#mbb-code/') || !hasCurrentHistoryView()) hash();

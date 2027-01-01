@@ -500,3 +500,76 @@ test('v2 compact actions leave a long title readable and keep the static summary
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.mbb-code-line-summary')).toBeVisible();
 });
+
+for (const manual of [false, true]) {
+  test(`initial code link ${manual ? 'respects reader input' : 'waits for late layout'}`, async ({
+    page,
+  }) => {
+    const values = [
+      {
+        id: 'example-lines',
+        title: 'Example',
+        language: 'text',
+        startLine: 1001,
+        highlights: '',
+        code: Array.from({ length: 415 }, (_, i) => 'Example ' + (i + 1) + '\n').join(''),
+      },
+    ];
+    const config = escape(JSON.stringify({ version: 2, defaultTab: values[0].id, tabs: values }));
+    const panel = markup('lesson-lines', values).replace(
+      /data-mbb-teaching-config="[^"]*"/,
+      'data-mbb-teaching-config="' + config + '"',
+    );
+    let release;
+    const waiting = new Promise((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/late-layout.js', async (route) => {
+      await waiting;
+      await route.fulfill({
+        contentType: 'application/javascript',
+        body: "document.querySelector('aside').style.height = '320vh';",
+      });
+    });
+    await page.route('**/line-start.html', (route) =>
+      route.fulfill({
+        contentType: 'text/html; charset=utf-8',
+        body: `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+        <link rel="stylesheet" href="/plugin/teaching.css">
+        <link rel="stylesheet" href="/plugin/code-display.css">
+        <style>html {overflow-anchor:none} aside,footer {height:200vh}</style>
+        <aside></aside><article>${panel}</article><footer></footer>
+        <script src="/plugin/teaching.js"></script><script src="/late-layout.js"></script>`,
+      }),
+    );
+    const selected = page.locator('#example-lines [data-mbb-selected]');
+    try {
+      await page.goto('/line-start.html#mbb-code/lesson-lines/example-lines/L1408-L1410', {
+        waitUntil: 'commit',
+      });
+      await expect(selected).toHaveCount(3);
+      if (manual) {
+        await page.keyboard.press('PageDown');
+        await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+      }
+    } finally {
+      release();
+    }
+    await page.waitForLoadState('load');
+    await page.evaluate(
+      () =>
+        new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))),
+    );
+    expect(await selected.evaluateAll((nodes) => nodes.map((node) => node.dataset.line))).toEqual([
+      '1408',
+      '1409',
+      '1410',
+    ]);
+    if (manual) {
+      expect(await page.evaluate(() => scrollY / innerHeight)).toBeLessThan(1.5);
+      await expect(selected.first()).not.toBeInViewport();
+    } else {
+      for (let i = 0; i < 3; i++) await expect(selected.nth(i)).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
