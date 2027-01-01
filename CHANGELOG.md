@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.13.4
+
+- 打开代码行链接时等待首次排版，读者先操作时取消待执行的定位。
+- Line links wait for the initial page layout. Interacting with the page cancels the pending jump.
+
 ## 3.13.3
 
 - 修复长代码页签在预览和文章中无法打开的问题，保留引号、反斜杠、缩进与换行。无需重存文章。
