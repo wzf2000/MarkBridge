@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.13.5
+
+- 横屏阅读分步教程时，紧凑的步骤栏为代码留出更多空间。点击行号或按住 Shift 扩选时，当前行保持在阅读位置。
+- On short landscape screens, compact step controls leave more room for code. Selecting a line number or extending a selection with Shift keeps the current line in view.
+
 ## 3.13.4
 
 - 打开代码行链接时等待首次排版，读者先操作时取消待执行的定位。

@@ -570,6 +570,49 @@ for (const manual of [false, true]) {
       await expect(selected.first()).not.toBeInViewport();
     } else {
       for (let i = 0; i < 3; i++) await expect(selected.nth(i)).toBeInViewport({ ratio: 1 });
+      const panel = page.locator('[data-line="1408"]:visible').first();
+      await panel.evaluate((n) => n.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      const button = (n) =>
+        page
+          .locator(
+            '.mbb-code-line-number[data-line="' +
+              n +
+              '"]:visible,[data-line="' +
+              n +
+              '"] .mbb-code-line-number:visible',
+          )
+          .first();
+      const first = button(1408);
+      const last = button(1410);
+      const offset = await page.evaluate(() => scrollY);
+      await first.click();
+      await expect(first).toBeFocused();
+      expect(await page.evaluate(() => scrollY)).toBe(offset);
+      await last.click({ modifiers: ['Shift'] });
+      await expect(last).toBeFocused();
+      expect(await page.evaluate(() => scrollY)).toBe(offset);
+      await page.setViewportSize({ width: 768, height: 320 });
+      const measureBar = () =>
+        page.evaluate(() => {
+          let bar = document.querySelector('[data-demo-controls]');
+          if (!bar) {
+            bar = document.createElement('div');
+            bar.setAttribute('data-demo-controls', '');
+            bar.className = 'mbb-stage-controls';
+            const nav = document.createElement('div');
+            nav.className = 'mbb-stage-nav';
+            const select = document.createElement('select');
+            select.add(new Option('Step two '.repeat(12)));
+            nav.append(select);
+            bar.append(document.createElement('progress'), nav);
+            document.querySelector('.mbb-code-line-number').closest('pre')?.before(bar);
+            if (!bar.isConnected) document.body.append(bar);
+          }
+          return getComputedStyle(bar.querySelector('progress')).maxWidth;
+        });
+      const compact = await measureBar();
+      await page.setViewportSize({ width: 768, height: 790 });
+      expect(await measureBar()).not.toBe(compact);
     }
   });
 }

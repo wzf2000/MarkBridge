@@ -482,7 +482,7 @@
               const [a, b = a] = part.split('-').map(Number);
               return n >= a && n <= b;
             });
-        const draw = () => {
+        const updateLabels = () => {
           resetCopy();
           const [from, to] = selected || [start, start];
           const linkLabel =
@@ -499,6 +499,9 @@
                   from,
                   to,
                 );
+        };
+        const draw = () => {
+          updateLabels();
           const rows = lines.slice(windowStart, shown).map((text, offset) => {
             const i = windowStart + offset;
             const n = start + i,
@@ -525,10 +528,14 @@
                 selected[0] +
                 (selected[1] === selected[0] ? '' : '-L' + selected[1]);
               record(false, targetHash);
-              draw();
-              code
-                .querySelector('[data-line="' + n + '"] .mbb-code-line-number')
-                ?.focus({ preventScroll: true });
+              // Selection alone must not replace the focused row or the unnumbered prefix.
+              updateLabels();
+              for (const line of code.querySelectorAll(':scope > .mbb-code-line')) {
+                const value = Number(line.dataset.line);
+                const inRange = value >= selected[0] && value <= selected[1];
+                line.toggleAttribute('data-mbb-selected', inRange);
+              }
+              number.focus({ preventScroll: true });
             };
             const content = document.createElement('span');
             content.className = 'mbb-compare-source';

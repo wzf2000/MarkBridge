@@ -3,7 +3,7 @@ Tags: markdown, blocks, editor, mathjax, revisions
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 3.13.4
+Stable tag: 3.13.5
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -28,6 +28,11 @@ Private paired candidate backups for existing managed articles are stored in non
 3. Import a test Markdown draft, preview, save and reopen. Existing Node installations should review the upgrade guide before changing their backend.
 
 == Changelog ==
+
+= 3.13.5 =
+On short landscape screens, compact step controls leave more room for code. Selecting a line number or extending a selection with Shift keeps the current line in view.
+
+横屏阅读分步教程时，紧凑的步骤栏为代码留出更多空间。点击行号或按住 Shift 扩选时，当前行保持在阅读位置。
 
 = 3.13.4 =
 * Line links wait for the initial page layout. Interacting with the page cancels the pending jump.

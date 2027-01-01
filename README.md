@@ -4,7 +4,7 @@
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-818cf8"></a>
   <img alt="WordPress 7.1" src="https://img.shields.io/badge/WordPress-7.1-21759b">
   <img alt="PHP 8.2+" src="https://img.shields.io/badge/PHP-8.2%2B-777bb4">
-  <img alt="Version 3.13.4" src="https://img.shields.io/badge/version-3.13.4-818cf8">
+  <img alt="Version 3.13.5" src="https://img.shields.io/badge/version-3.13.5-818cf8">
 </p>
 
 <p align="center"><strong>用 Markdown 写作，用区块调整。保存时，让两种格式保持一致。</strong></p>
@@ -40,6 +40,10 @@ flowchart LR
 ```
 
 ## 开始使用
+
+**3.13.5** 横屏阅读分步教程时，紧凑的步骤栏为代码留出更多空间。点击行号或按住 Shift 扩选时，当前行保持在阅读位置。
+
+On short landscape screens, compact step controls leave more room for code. Selecting a line number or extending a selection with Shift keeps the current line in view.
 
 **3.13.4** 打开代码行链接时等待首次排版。读者先滑动或操作页面时，取消待执行的定位。
 
