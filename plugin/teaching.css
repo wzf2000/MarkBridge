@@ -775,6 +775,40 @@
   }
 }
 
+/* In short landscape views, give the chooser the space left by the other controls. */
+@media screen and (min-width: 701px) and (max-height: 480px) {
+  .mbb-teaching-controls.mbb-stage-controls,
+  [data-mbb-teaching='steps'] .mbb-code-line-navigation {
+    font-size: min(1em, 1.0625rem);
+  }
+  .mbb-teaching-controls.mbb-stage-controls {
+    gap: 0.5rem;
+    padding: 0.25rem 0.5rem;
+  }
+  .mbb-stage-controls progress {
+    max-width: 6vw;
+  }
+  .mbb-stage-navigation {
+    flex: 1;
+  }
+  .mbb-stage-navigation select {
+    flex: 1;
+    width: 0;
+    max-width: none;
+    text-overflow: ellipsis;
+  }
+  .mbb-stage-controls .mbb-stage-arrow {
+    white-space: nowrap;
+  }
+  /* Keep window navigation from moving when a range becomes a single line. */
+  [data-mbb-teaching='steps'] .mbb-code-line-navigation > [role='status'] {
+    flex-basis: 100%;
+  }
+  [data-mbb-teaching='steps'][data-mbb-enhanced] .mbb-code-line[data-mbb-selected] {
+    scroll-margin-block-start: var(--mbb-teaching-controls-height, 0px);
+  }
+}
+
 /* Scoped author controls reuse WordPress inputs and keep nested data readable. */
 .mbb-parameter-modes {
   display: flex;
